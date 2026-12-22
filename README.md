@@ -10,7 +10,7 @@ Zero third-party Python dependencies (pure Python 3.10+ stdlib) over native mult
 
 1. **Multi-ISA Runtime Auto-Dispatch (`GGML_CPU_ALL_VARIANTS=ON`)**: Linux builds include every CPU variant and select AVX-512 / AVX-VNNI / AMX / AVX2 / ARM i8mm at startup, so a cached container still works when it resumes on a different CPU.
 2. **Cgroup-Aware Threading (`QWENTTS_THREADS` + `/sys/fs/cgroup/cpu.max`)**: Cloud sandboxes often report 32–64 host cores via `nproc` while throttled to 4–8 vCPUs. Both the patched `qwentts.cpp` runtime and the Python scheduler read Linux cgroup CPU quotas to avoid thread thrashing.
-3. **Narrow Workers, Wide Parallelism**: Several narrow workers beat one wide worker when synthesizing many sentences. On a 4 vCPU sandbox, 2 workers × 2 threads is about 1.6× faster than 1 × 4 for Howard TTS.
+3. **Narrow Workers, Wide Parallelism**: Several narrow workers beat one wide worker when synthesizing many sentences. On a 4 vCPU sandbox, 2 workers × 2 threads is about 1.5× faster than 1 × 4 for Howard TTS, and 1.2–1.5× faster for Raj ASR.
 4. **Pre-Encoded Voice Latents (`.spk` + `.rvq`)**: Preset and cloned voices are pre-encoded (~5 KB each) so Howard skips speaker + codec encoding on every synthesis call.
 5. **Closed-Loop Raj + Howard Workflows**:
    - **Verified Voiceovers (`narrate --verify`)**: Synthesize Burmese/English scripts in parallel, QA-verify every line with Raj-0.6B, auto-retry mispronounced lines, loudness-normalize to `-16 LUFS`, and emit exact `.srt` subtitles.
@@ -18,7 +18,9 @@ Zero third-party Python dependencies (pure Python 3.10+ stdlib) over native mult
 
 ---
 
-## Measured on a Claude Cloud Sandbox
+## Measured on Cloud Sandboxes
+
+### Claude Cloud (AVX-512)
 
 4 vCPU Intel Xeon @ 2.10 GHz (AVX-512, AMX), 15.7 GB RAM, default quants, 4 voiceover lines = 18.5 s of audio, multi-ISA build. Single run per row.
 
@@ -26,12 +28,27 @@ Zero third-party Python dependencies (pure Python 3.10+ stdlib) over native mult
 |---|---|---:|---:|---:|
 | Howard TTS | 1 worker × 4 threads | 76.7s | 0.24× realtime | 3.0 GB |
 | Howard TTS | **2 workers × 2 threads** *(default)* | **49.9s** | **0.37× realtime** | 2.9 GB |
-| Raj ASR | **1 worker × 4 threads** *(default)* | 10.3s | 1.79× realtime | 2.0 GB |
-| Raj ASR | 2 workers × 2 threads | 8.9s | 2.07× realtime | 1.9 GB |
+| Raj ASR | 1 worker × 4 threads | 10.3s | 1.79× realtime | 2.0 GB |
+| Raj ASR | **2 workers × 2 threads** *(default)* | 8.9s | 2.07× realtime | 1.9 GB |
 
-- Plan for about **3 minutes of synthesis per minute of speech**, plus QA time with `--verify`. Run long scripts in the background.
-- Raj's transcripts of Howard's audio differed from the script by 10 of 256 characters (3.9%).
-- First-time setup compiles both runtimes and takes about 10 minutes. Once a release is published, setup downloads the prebuilt runtime instead and compiles only if that fails.
+Raj's transcripts of Howard's audio differed from the script by 10 of 256 characters (3.9%).
+
+### Antigravity Cloud (AVX2 only)
+
+4 vCPU Intel Xeon @ 2.30 GHz (AVX2, no AVX-512 or AMX), 15.6 GB RAM, same 4 lines = 16.9 s of audio, multi-ISA + OpenBLAS build. Single run per row.
+
+| Task | Quant | Topology | Wall Time | Throughput | Peak RAM / worker | CER |
+|---|---|---|---:|---:|---:|---:|
+| Howard TTS | `Q4_K_M` | 1 worker × 4 threads | 106.8s | 0.16× realtime | 2.9 GB | — |
+| Howard TTS | `Q4_K_M` | **2 workers × 2 threads** *(default)* | **69.6s** | **0.24× realtime** | 2.9 GB | — |
+| Raj ASR | `Q8_0` | 1 worker × 4 threads | 20.6s | 0.82× realtime | 1.3 GB | 12/256 (4.7%) |
+| Raj ASR | `Q8_0` | **2 workers × 2 threads** *(default)* | **13.7s** | **1.23× realtime** | 1.3 GB | 12/256 (4.7%) |
+| Raj ASR | `Q4_K_M` | 1 worker × 4 threads | 13.7s | 1.23× realtime | 1.3 GB | 34/256 (13.3%) |
+
+### What to expect
+
+- Plan for about **3–4 minutes of synthesis per minute of speech**, plus QA time with `--verify`. Run long scripts in the background.
+- On Linux, setup downloads a prebuilt runtime. If that fails, or on macOS, it compiles both runtimes, which takes 10–15 minutes on 4 vCPUs.
 
 ---
 
@@ -88,10 +105,10 @@ Measured on Apple M2 Pro (ARM64 CPU only, NEON + dotprod + i8mm, no GPU). Full r
 
 ## Quick Start
 
-Setup needs network access to `huggingface.co` and `us.aws.cdn.hf.co` (weights) and `github.com` (runtime source). Claude Cloud blocks the Hugging Face hosts by default, so add them to the environment's allowed domains first.
+Setup needs network access to `huggingface.co` and `us.aws.cdn.hf.co` (weights) and `github.com` (runtime). Some clouds are sent to `us.gcp.cdn.hf.co` for the weights instead. Claude Cloud blocks the Hugging Face hosts by default, so add them to the environment's allowed domains first.
 
 ```bash
-# 0. Install runtimes and download weights (about 10 minutes if it has to compile; run it in the background)
+# 0. Install runtimes and download weights (10-15 minutes if it has to compile; run it in the background)
 bash scripts/cloud-setup.sh
 
 # 1. Inspect host CPUs, cgroup quota, ISA flags, binaries, models, and voices (exits 1 if anything is missing)
@@ -136,7 +153,7 @@ python3 -m unittest discover -s tests -t .   # stub model servers: no weights or
 ## Cloud Packaging
 
 - **Docker (Linux x86_64/arm64 multi-ISA CPU)**: `docker build -f docker/Dockerfile.cpu -t raj-howard:cpu .`
-- **GitHub Actions CI**: `.github/workflows/build-runtime.yml` builds zero-compile portable runtime tarballs for `linux-x86_64`, `linux-arm64`, and `macos-arm64`.
+- **GitHub Actions CI**: `.github/workflows/build-runtime.yml` builds zero-compile portable runtime tarballs for `linux-x86_64` and `linux-arm64`.
 - **Cloud Agent Skill**: Claude Code finds `.claude/skills/raj-howard-voice/SKILL.md` automatically in this repo. For Codex, Antigravity or another project, copy that folder into the agent's skills folder.
 - **Rebased Patch**: `patches/qwentts-cpu-cloud.patch` adds `QWENTTS_ICL_NONSTREAMING=1`, `QWENTTS_THREADS=<n>`, and Linux cgroup v2 CPU quota detection to `qwentts.cpp` (`f7e9ad57`).
 

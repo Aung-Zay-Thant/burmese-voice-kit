@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "raj-howard-cpu"
-version = "0.1.0"
+version = "0.1.1"
 description = "CPU-optimized Burmese & English ASR (Raj-0.6B) + TTS (Howard-0.6B) combo for cloud agent sandboxes"
 readme = "README.md"
 license = { text = "Apache-2.0" }

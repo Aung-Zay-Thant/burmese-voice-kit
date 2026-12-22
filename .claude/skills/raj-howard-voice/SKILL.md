@@ -24,7 +24,7 @@ Verifies detected CPU cores, Linux cgroup v1/v2 quota, ISA flags (AVX2/AVX-512/V
 RAM, runtime binaries, quantized GGUF weights, and pre-encoded voices.
 
 If anything is missing, `doctor` exits 1. Run the full setup from the kit's repository, in the
-background because a first run takes about 10 minutes:
+background because it takes 10-15 minutes if it has to compile:
 
 ```bash
 bash scripts/cloud-setup.sh
@@ -98,8 +98,8 @@ raj-howard serve --tts-port 8080 --asr-port 8081
 
 ## Tuning Tips for Cloud Sandboxes
 
-- **Default auto-planning** sizes workers from cgroup CPUs, affinity and RAM (3 GB per TTS worker). On 4 vCPUs that is 2×2 for TTS and 1×4 for ASR.
-- **Expect about 3 minutes of synthesis per minute of speech on 4 vCPUs.** Run long scripts in the background. Progress is printed to stderr, and rerunning the same command after an interruption continues from the first unfinished line.
+- **Default auto-planning** sizes workers from cgroup CPUs, affinity and RAM (3 GB per TTS worker). On 4 vCPUs that is 2×2 for both TTS and ASR.
+- **Expect about 3–4 minutes of synthesis per minute of speech on 4 vCPUs.** Run long scripts in the background. Progress is printed to stderr, and rerunning the same command after an interruption continues from the first unfinished line.
 - Override manually if needed: `--workers 2 --threads 4`.
 - For ultra-fast single drafts when QA is not required, omit `--verify` (cuts total runtime roughly in half).
 - Use `--xvec-only` if you only want speaker timbre without ICL transcript conditioning.

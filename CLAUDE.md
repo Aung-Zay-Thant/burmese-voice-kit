@@ -3,7 +3,7 @@
 See `AGENTS.md` and `.claude/skills/raj-howard-voice/SKILL.md` for full setup and usage instructions.
 
 Setup needs `huggingface.co` and `us.aws.cdn.hf.co` in the environment's allowed domains (Claude Cloud
-blocks them by default). A first run compiles both runtimes and takes about 10 minutes, so run it in the background.
+blocks them by default). If no prebuilt runtime fits the machine, setup compiles both, which takes 10-15 minutes, so run it in the background.
 
 Quick start in a fresh cloud sandbox:
 

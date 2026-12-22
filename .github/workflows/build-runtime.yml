@@ -43,23 +43,15 @@ jobs:
             os: ubuntu-24.04-arm
             gcc: 14   # the armv9.2 variant uses SME, which GCC 13 and older reject
             cmake_extra: "-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
-          - name: macos-arm64
-            os: macos-15
-            cmake_extra: "-DGGML_METAL=OFF -DGGML_BLAS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"
 
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Linux build deps
-        if: runner.os == 'Linux'
+      - name: Install build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake g++ ninja-build pkg-config libopenblas-dev
-
-      - name: Install macOS build deps
-        if: runner.os == 'macOS'
-        run: command -v ninja || brew install ninja
 
       - name: Use GCC ${{ matrix.gcc }}
         if: matrix.gcc
@@ -78,7 +70,7 @@ jobs:
           git submodule update --init --recursive --depth 1
           git apply "${GITHUB_WORKSPACE}/patches/qwentts-cpu-cloud.patch"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_extra }}
-          cmake --build build --target qwen-tts qwen-codec tts-server test-abi-c -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+          cmake --build build --target qwen-tts qwen-codec tts-server test-abi-c -j"$(nproc)"
 
       - name: Build llama.cpp (Raj-0.6B CPU runtime)
         run: |
@@ -91,29 +83,27 @@ jobs:
             -DGGML_CUDA=OFF -DGGML_METAL=OFF -DGGML_VULKAN=OFF \
             -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
             -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_OPENSSL=OFF
-          cmake --build build --target llama-server llama-quantize llama-mtmd-cli -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+          cmake --build build --target llama-server llama-quantize llama-mtmd-cli -j"$(nproc)"
 
       - name: Package portable tarball
         run: |
           STAGE="raj-howard-runtime-${{ matrix.name }}"
           mkdir -p "${STAGE}/howard" "${STAGE}/raj" "${STAGE}/bin"
           cp -a qwentts.cpp/build/qwen-tts qwentts.cpp/build/qwen-codec qwentts.cpp/build/tts-server "${STAGE}/howard/"
-          cp -a qwentts.cpp/build/*.so* qwentts.cpp/build/*.dylib "${STAGE}/howard/" 2>/dev/null || true
+          cp -a qwentts.cpp/build/*.so* "${STAGE}/howard/"
           cp -a llama.cpp/build/bin/llama-server llama.cpp/build/bin/llama-quantize llama.cpp/build/bin/llama-mtmd-cli "${STAGE}/raj/"
-          cp -a llama.cpp/build/bin/*.so* llama.cpp/build/bin/*.dylib "${STAGE}/raj/" 2>/dev/null || true
+          cp -a llama.cpp/build/bin/*.so* "${STAGE}/raj/"
 
           cat <<'EOF' > "${STAGE}/bin/_howard_wrap"
           #!/bin/sh
           DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../howard" && pwd)"
           export LD_LIBRARY_PATH="${DIR}:${LD_LIBRARY_PATH}"
-          export DYLD_LIBRARY_PATH="${DIR}:${DYLD_LIBRARY_PATH}"
           exec "${DIR}/$(basename "$0")" "$@"
           EOF
           cat <<'EOF' > "${STAGE}/bin/_raj_wrap"
           #!/bin/sh
           DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../raj" && pwd)"
           export LD_LIBRARY_PATH="${DIR}:${LD_LIBRARY_PATH}"
-          export DYLD_LIBRARY_PATH="${DIR}:${DYLD_LIBRARY_PATH}"
           exec "${DIR}/$(basename "$0")" "$@"
           EOF
           chmod +x "${STAGE}/bin/_howard_wrap" "${STAGE}/bin/_raj_wrap"

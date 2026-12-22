@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
 
-from raj_howard import sysinfo
+from raj_howard import __version__, sysinfo
 from raj_howard.cli import _download_file
 from raj_howard.text import burmese_number, normalized_cer, speak_numbers, split_script
 
@@ -173,14 +173,22 @@ class PlanTest(unittest.TestCase):
         """A llama-server peaks at 2 GB."""
         self.assertEqual(sysinfo.plan_cpu_workers("asr", 8, _host(8, 4.0)).workers, 1)
 
-    def test_tts_uses_two_narrow_workers_on_four_cpus(self):
-        plan = sysinfo.plan_cpu_workers("tts", 8, _host(4, 16.0))
-        self.assertEqual((plan.workers, plan.threads_per_worker), (2, 2))
+    def test_two_narrow_workers_on_four_cpus(self):
+        for task in ("tts", "asr"):
+            plan = sysinfo.plan_cpu_workers(task, 8, _host(4, 16.0))
+            self.assertEqual((plan.workers, plan.threads_per_worker), (2, 2), task)
 
     def test_single_worker_still_uses_all_four_cpus(self):
-        for task, items, ram in (("tts", 1, 16.0), ("tts", 8, 4.0), ("asr", 8, 16.0)):
+        for task, items, ram in (("tts", 1, 16.0), ("tts", 8, 4.0), ("asr", 1, 16.0), ("asr", 8, 4.0)):
             plan = sysinfo.plan_cpu_workers(task, items, _host(4, ram))
             self.assertEqual((plan.workers, plan.threads_per_worker), (1, 4), (task, items, ram))
+
+
+class ReleaseTest(unittest.TestCase):
+    def test_setup_downloads_the_runtime_of_this_version(self):
+        root = Path(__file__).resolve().parent.parent
+        self.assertIn(f"/releases/download/v{__version__}\"", (root / "scripts/cloud-setup.sh").read_text())
+        self.assertIn(f'version = "{__version__}"', (root / "pyproject.toml").read_text())
 
 
 if __name__ == "__main__":

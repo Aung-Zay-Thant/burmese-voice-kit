@@ -5,7 +5,7 @@ This repository provides CPU-optimized **Burmese + English ASR (`Raj-0.6B`)** an
 ## Environment Setup (Run Once While Internet Is Available)
 
 Setup needs `huggingface.co` and `us.aws.cdn.hf.co` in the environment's allowed domains (Claude Cloud
-blocks them by default). A first run compiles both runtimes and takes about 10 minutes, so run it in the background.
+blocks them by default). If no prebuilt runtime fits the machine, setup compiles both, which takes 10-15 minutes, so run it in the background.
 
 ```bash
 bash scripts/cloud-setup.sh

@@ -11,7 +11,7 @@ BUILD_ROOT="${TMPDIR:-/tmp}/raj-howard-build"
 
 QWENTTS_REV="f7e9ad57e01b2fb6a3f55785d683e09a19cc0153"
 LLAMACPP_REV="cbaade73f34790b5c1df0127cb878bc1bc81e974"
-RELEASE_URL="https://github.com/Aung-Zay-Thant/burmese-voice-kit/releases/download/v0.1.0"
+RELEASE_URL="https://github.com/Aung-Zay-Thant/burmese-voice-kit/releases/download/v0.1.1"
 
 mkdir -p "${HOME_DIR}/models" "${BIN_DIR}"
 
@@ -21,7 +21,7 @@ if [[ "$(find "${HOME_DIR}/models" -name '*.gguf' | wc -l)" -lt 4 ]] \
   && ! curl -fsSL --max-time 30 -r 0-0 -o /dev/null "${MODEL_PROBE}"; then
   echo "ERROR: cannot download model weights from Hugging Face." >&2
   echo "Allow these hosts in the environment's network settings, then rerun:" >&2
-  echo "  huggingface.co  us.aws.cdn.hf.co" >&2
+  echo "  huggingface.co  us.aws.cdn.hf.co  (some clouds are sent to us.gcp.cdn.hf.co instead)" >&2
   exit 1
 fi
 
@@ -44,7 +44,6 @@ install_prebuilt() {
   case "$(uname -s)-${arch}" in
     Linux-x86_64) platform="linux-x86_64" ;;
     Linux-aarch64 | Linux-arm64) platform="linux-arm64" ;;
-    Darwin-arm64) platform="macos-arm64" ;;
     *) return 1 ;;
   esac
   url="${RAJ_HOWARD_RUNTIME_URL:-${RELEASE_URL}/raj-howard-runtime-${platform}.tar.gz}"
@@ -80,7 +79,7 @@ if [[ -x "${BIN_DIR}/qwen-tts" && -x "${BIN_DIR}/tts-server" && -x "${BIN_DIR}/l
 elif install_prebuilt; then
   echo "  [fetch] Installed prebuilt runtime"
 else
-  echo "  [build] No usable prebuilt runtime for this machine, compiling instead (about 10 minutes)"
+  echo "  [build] No usable prebuilt runtime for this machine, compiling instead (10-15 minutes)"
   # Auto-install build deps on Debian/Ubuntu if running as root
   if ! command -v cmake >/dev/null 2>&1 || ! command -v g++ >/dev/null 2>&1; then
     apt_install git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev
