@@ -40,11 +40,12 @@ jobs:
             os: ubuntu-22.04
             cmake_extra: "-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
           - name: linux-arm64
-            os: ubuntu-22.04-arm
+            os: ubuntu-24.04-arm
+            gcc: 14   # the armv9.2 variant uses SME, which GCC 13 and older reject
             cmake_extra: "-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
           - name: macos-arm64
-            os: macos-14
-            cmake_extra: "-DGGML_METAL=OFF -DGGML_BLAS=ON"
+            os: macos-15
+            cmake_extra: "-DGGML_METAL=OFF -DGGML_BLAS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -55,6 +56,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake g++ ninja-build pkg-config libopenblas-dev
+
+      - name: Install macOS build deps
+        if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+
+      - name: Use GCC ${{ matrix.gcc }}
+        if: matrix.gcc
+        run: |
+          sudo apt-get install -y --no-install-recommends g++-${{ matrix.gcc }}
+          echo "CC=gcc-${{ matrix.gcc }}" >> "$GITHUB_ENV"
+          echo "CXX=g++-${{ matrix.gcc }}" >> "$GITHUB_ENV"
 
       - name: Build patched qwentts.cpp (Howard-0.6B CPU runtime)
         run: |

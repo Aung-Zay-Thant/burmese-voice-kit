@@ -33,6 +33,10 @@ apt_install() {
 }
 command -v ffmpeg >/dev/null 2>&1 || apt_install ffmpeg
 
+compiles_sme() {
+  echo 'int main(void) { return 0; }' | "$1" -march=armv9.2-a+sme -x c - -c -o /dev/null 2>/dev/null
+}
+
 # Download, verify and try the prebuilt runtime. Installs nothing and returns 1 if any step fails.
 install_prebuilt() {
   local arch platform url tarball extracted
@@ -101,6 +105,16 @@ else
   ISA_FLAGS=""
   if [[ "$(uname -s)" == "Linux" ]]; then
     ISA_FLAGS="-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON"
+    # The ARM armv9.2 variant uses SME, which GCC 13 and older reject
+    if [[ "$(uname -m)" =~ ^(aarch64|arm64)$ ]] && ! compiles_sme "${CC:-cc}"; then
+      apt_install g++-14 || true
+      if compiles_sme gcc-14; then
+        export CC=gcc-14 CXX=g++-14
+      else
+        echo "  [build] No compiler with ARM SME support, so building for this CPU only"
+        ISA_FLAGS=""
+      fi
+    fi
   fi
 
   rm -rf "${BUILD_ROOT}"

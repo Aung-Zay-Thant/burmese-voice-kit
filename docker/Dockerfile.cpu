@@ -10,8 +10,10 @@ ARG LLAMACPP_REV=cbaade73f34790b5c1df0127cb878bc1bc81e974
 FROM ubuntu:24.04 AS build-howard
 ARG QWENTTS_REV
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev \
+        git ca-certificates cmake g++-14 ninja-build pkg-config libopenblas-dev \
     && rm -rf /var/lib/apt/lists/*
+# GCC 13 and older reject the SME flags of the ARM armv9.2 variant
+ENV CC=gcc-14 CXX=g++-14
 WORKDIR /build
 RUN git init qwentts.cpp && cd qwentts.cpp \
     && git remote add origin https://github.com/ServeurpersoCom/qwentts.cpp.git \
@@ -33,8 +35,10 @@ RUN git -C qwentts.cpp apply /tmp/qwentts-cpu-cloud.patch \
 FROM ubuntu:24.04 AS build-raj
 ARG LLAMACPP_REV
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev \
+        git ca-certificates cmake g++-14 ninja-build pkg-config libopenblas-dev \
     && rm -rf /var/lib/apt/lists/*
+# GCC 13 and older reject the SME flags of the ARM armv9.2 variant
+ENV CC=gcc-14 CXX=g++-14
 WORKDIR /build
 RUN git init llama.cpp && cd llama.cpp \
     && git remote add origin https://github.com/ggml-org/llama.cpp.git \
