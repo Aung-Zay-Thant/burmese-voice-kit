@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raj-howard-cpu"
+version = "0.1.0"
+description = "CPU-optimized Burmese & English ASR (Raj-0.6B) + TTS (Howard-0.6B) combo for cloud agent sandboxes"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+raj-howard = "raj_howard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["raj_howard*"]

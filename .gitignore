@@ -1,0 +1,31 @@
+# Local large model weights & raw audio (fetched by `raj-howard setup`)
+models/
+voices/raw/
+# Only the bundled preset voices belong in git; cloned voices never do
+voices/*/
+!voices/female/
+!voices/male/
+!voices/reference/
+voices/*/voice.wav
+
+# Upstream C++ source clones & local builds
+src/
+bin/
+build/
+build-*/
+
+# Generated demo artifacts & local PDFs
+benchmarks/demo_*
+*.mp3
+*.m4a
+*.opus
+*.pdf
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+.DS_Store

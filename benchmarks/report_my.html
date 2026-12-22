@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<title>Raj-0.6B + Howard-0.6B CPU Cloud Optimization Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 12mm 13mm 13mm 13mm;
+    @bottom-left {
+      content: "Raj-0.6B + Howard-0.6B · CPU Cloud Optimization Report";
+      font-family: "Noto Sans Myanmar", -apple-system, sans-serif;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: "စာမျက်နှာ " counter(page) " / " counter(pages);
+      font-family: "Noto Sans Myanmar", -apple-system, sans-serif;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Noto Sans Myanmar", "Myanmar Sangam MN", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 8.8pt;
+    line-height: 1.58;
+    color: #0f172a;
+    background: #ffffff;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f4c5c 100%);
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+  .hero-kicker {
+    font-size: 7.8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .hero h1 {
+    margin: 0 0 6px 0;
+    font-size: 16.5pt;
+    line-height: 1.35;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .hero-sub {
+    margin: 0;
+    font-size: 9.2pt;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .hero-meta {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.25);
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.8pt;
+    color: #94a3b8;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .kpi.teal { border-top-color: #0d9488; }
+  .kpi.indigo { border-top-color: #4f46e5; }
+  .kpi.amber { border-top-color: #d97706; }
+  .kpi-val {
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .kpi-label {
+    font-size: 7.6pt;
+    color: #475569;
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+
+  h2 {
+    font-size: 11pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 10px 0 5px 0;
+    padding-bottom: 3px;
+    border-bottom: 2px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    break-after: avoid;
+  }
+  h2 .num {
+    display: inline-block;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 8.2pt;
+    padding: 1px 7px;
+    border-radius: 999px;
+    line-height: 1.5;
+  }
+
+  h3 {
+    font-size: 9.4pt;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 7px 0 3px 0;
+    break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 7px 0;
+  }
+
+  ul, ol {
+    margin: 4px 0 8px 0;
+    padding-left: 18px;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 5px 0 8px 0;
+    font-size: 7.9pt;
+    line-height: 1.44;
+  }
+  th {
+    background: #0f172a;
+    color: #f8fafc;
+    font-weight: 600;
+    text-align: left;
+    padding: 4.5px 6px;
+    border: 1px solid #1e293b;
+  }
+  td {
+    padding: 4.5px 6px;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+  tr.highlight td {
+    background: #f0f9ff;
+    font-weight: 600;
+  }
+  tr.danger td {
+    background: #fef2f2;
+    color: #7f1d1d;
+  }
+  .num-col {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 7.2pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-blue { background: #e0f2fe; color: #075985; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+
+  .callout {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 0 8px 8px 0;
+    padding: 7px 11px;
+    margin: 6px 0 8px 0;
+    font-size: 8.2pt;
+    line-height: 1.5;
+    break-inside: avoid;
+  }
+  .callout.green {
+    background: #f0fdf4;
+    border-left-color: #16a34a;
+  }
+  .callout.amber {
+    background: #fffbeb;
+    border-left-color: #d97706;
+  }
+  .callout-title {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 3px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 8px 0 10px 0;
+    break-inside: avoid;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    break-inside: avoid;
+  }
+  .card h4 {
+    margin: 0 0 5px 0;
+    font-size: 9.2pt;
+    color: #0f172a;
+  }
+
+  code {
+    font-family: "SF Mono", "Menlo", "Monaco", monospace;
+    font-size: 7.8pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: "SF Mono", "Menlo", "Monaco", monospace;
+    font-size: 7.3pt;
+    line-height: 1.44;
+    padding: 8px 10px;
+    border-radius: 7px;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 4px 0 7px 0;
+    break-inside: avoid;
+  }
+  pre .c { color: #7dd3fc; }
+
+  .chart-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 5px 0 8px 0;
+    break-inside: avoid;
+  }
+  .chart-title {
+    font-size: 8.6pt;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 6px;
+  }
+
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .checklist {
+    list-style: none;
+    padding-left: 0;
+  }
+  .checklist li {
+    padding: 4px 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    font-size: 8.2pt;
+    line-height: 1.48;
+  }
+  .chk {
+    color: #0d9488;
+    font-weight: 700;
+    margin-right: 5px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1 ==================== -->
+<div class="hero">
+  <div class="hero-kicker">Technical Engineering Report · CPU Cloud Deployment</div>
+  <h1>Raj-0.6B + Howard-0.6B · CPU Cloud Optimization အစီရင်ခံစာ</h1>
+  <p class="hero-sub">
+    GPU မပါသော Cloud Environment များ (Codex Cloud, Claude Cloud, Antigravity Cloud) ပေါ်တွင်
+    မြန်မာ-အင်္ဂလိပ် ASR (Raj-0.6B) နှင့် TTS/Voiceover (Howard-0.6B) တွဲဖက်အသုံးပြုနိုင်ရန်
+    တည်ဆောက်၊ စမ်းသပ်ပြီး အကောင်းဆုံးဖြစ်အောင် ပြုပြင်ထားသော နည်းပညာအစီရင်ခံစာ
+  </p>
+  <div class="hero-meta">
+    <span>မော်ဒယ်များ: aungzaythant/Raj-0.6B · aungzaythant/Howard-0.6B</span>
+    <span>ရက်စွဲ: ၂၀၂၆ ခုနှစ် ဒီဇင်ဘာလ ၂၂ ရက်</span>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-val">6.31× RT</div>
+    <div class="kpi-label">Raj-0.6B ASR အမြန်နှုန်း<br>(CPU 2w × 4t, RTF 0.158)</div>
+  </div>
+  <div class="kpi teal">
+    <div class="kpi-val">0.85× RT</div>
+    <div class="kpi-label">Howard-0.6B TTS အမြန်နှုန်း<br>(CPU 2w × 4t, warm ICL)</div>
+  </div>
+  <div class="kpi indigo">
+    <div class="kpi-val">1.72 GB</div>
+    <div class="kpi-label">စုစုပေါင်း Combo အရွယ်အစား<br>(Compact: 1.48 GB)</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-val">0 Deps</div>
+    <div class="kpi-label">Pure Python 3.10+ stdlib<br>+ Prebuilt Multi-ISA Binaries</div>
+  </div>
+</div>
+
+<h2><span class="num">၁</span> အနှစ်ချုပ် (Executive Summary)</h2>
+<p>
+  Codex Cloud, Claude Cloud နှင့် Antigravity Cloud ကဲ့သို့သော Cloud Agent Sandbox များသည် GPU မရှိသော်လည်း
+  Multi-Core CPU (4–16+ vCPU) နှင့် RAM (8–32 GB) လုံလောက်စွာ ရရှိပါသည်။ သင့်၏ <strong>Raj-0.6B (ASR)</strong>
+  နှင့် <strong>Howard-0.6B (TTS)</strong> မော်ဒယ်နှစ်ခုသည် GGUF/GGML အခြေခံဖြစ်သောကြောင့် PyTorch ထက် CPU ပေါ်တွင်
+  <strong>၃ ဆ မှ ၄ ဆ</strong> ပိုမြန်ပြီး Cloud ပေါ်တွင် Voiceover ထုတ်လုပ်ခြင်း၊ Subtitle (.srt) ဖန်တီးခြင်းနှင့်
+  အသံဖိုင်စာသားပြောင်းခြင်းတို့အတွက် အထူးသင့်လျော်ပါသည်။
+</p>
+<p>
+  ဤစီမံကိန်းတွင် လက်ရှိ Hugging Face မော်ဒယ်များနှင့် Runtime များကို စစ်ဆေးပြီး CPU Cloud ပေါ်တွင် နှေးကွေးစေသော
+  အဓိကအဟန့်အတား ၅ ခုကို ဖြေရှင်းကာ <strong>Raj-0.6B + Howard-0.6B Combo Package (<code>raj-howard-cpu</code>)</strong>
+  အဖြစ် တည်ဆောက်စမ်းသပ်ခဲ့ပါသည်။
+</p>
+
+<h2><span class="num">၂</span> လက်ရှိမော်ဒယ်များ စစ်ဆေးတွေ့ရှိချက် (Audit Findings)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:17%;">မော်ဒယ်</th>
+      <th style="width:21%;">အခြေခံ Architecture</th>
+      <th style="width:22%;">လက်ရှိ GGUF ဖိုင်များ</th>
+      <th style="width:40%;">CPU Cloud အတွက် တွေ့ရှိသော အားနည်းချက်များ</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Howard-0.6B</strong><br><span class="badge badge-blue">TTS · Voice Clone</span></td>
+      <td><code>Qwen3-TTS-12Hz-0.6B-Base</code></td>
+      <td><code>Q8_0</code> (993 MB)<br><code>Q4_K_M</code> (629 MB)<br><code>codec Q8_0</code> (291 MB)</td>
+      <td>
+        • <code>qwentts.cpp</code> အဟောင်း (<code>2edb35f8</code>) တွင် ချိတ်ထားပြီး <code>tts-server</code> နှင့် pre-encoded <code>.spk/.rvq</code> မပါသေးပါ။<br>
+        • <strong>အရေးကြီးတွေ့ရှိချက်</strong>: upstream <code>backend.h</code> သည် CPU thread ကို <code>hardware_concurrency()/2</code> ဟု ပုံသေသတ်မှတ်ထားသဖြင့် Cloud Container များတွင် thread oversubscription ဖြစ်စေပါသည်။
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Raj-0.6B</strong><br><span class="badge badge-green">ASR · Burmese+EN</span></td>
+      <td><code>Qwen3-ASR-0.6B</code></td>
+      <td><code>Q8_0</code> (639 MB)<br><code>mmproj Q8_0</code> (208 MB)</td>
+      <td>
+        • <code>Q4_K_M</code> / <code>Q5_K_M</code> ဖိုင်များ မထုတ်ရသေးပါ။<br>
+        • Space <code>Dockerfile</code> တွင် <code>-DGGML_NATIVE=OFF</code> သာပါပြီး <code>-DGGML_CPU_ALL_VARIANTS=ON</code> မပါသောကြောင့် Cloud AVX2/AVX-512/VNNI SIMD အရှိန်ကို မရရှိဘဲ SSE4.2 သို့ ကျဆင်းနေပါသည်။
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Raj-1.7B</strong><br><span class="badge badge-amber">ASR · High Acc</span></td>
+      <td><code>Qwen3-ASR-1.7B</code></td>
+      <td><code>Q8_0</code> (1.83 GB)<br><code>mmproj Q8_0</code> (348 MB)</td>
+      <td>ဖိုင်ဆိုဒ်ကြီးပြီး CPU decode နှေးသောကြောင့် Cloud Agent များအတွက် <strong>Raj-0.6B</strong> က ပိုမိုသင့်လျော်ပါသည်။</td>
+    </tr>
+    <tr>
+      <td><strong>Raj-0</strong><br><span class="badge badge-amber">ASR · Streaming</span></td>
+      <td><code>Nemotron-3.5-ASR-0.6B</code></td>
+      <td><code>Q8_0</code> (724 MB)<br><code>.nemo</code> (2.51 GB)</td>
+      <td>မြန်မာသီးသန့် Streaming အတွက် မြန်သော်လည်း မြန်မာ-အင်္ဂလိပ် ရောပြောခြင်း (Code-Switching) တွင် Raj-0.6B က ပိုမိုတိကျပါသည်။</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout green">
+  <div class="callout-title">အဓိက ပြင်ဆင်ပြီးစီးမှု — qwentts-cpu-cloud.patch</div>
+  နောက်ဆုံးထွက် <code>qwentts.cpp</code> (<code>f7e9ad57</code>) ပေါ်သို့ သင့်၏ <code>QWENTTS_ICL_NONSTREAMING=1</code> patch ကို
+  ပြန်လည် rebase လုပ်ပြီး <code>QWENTTS_THREADS=&lt;n&gt;</code> env override နှင့် Linux cgroup v2 CPU quota
+  (<code>/sys/fs/cgroup/cpu.max</code>) ဖတ်နိုင်သော စနစ်ကို ထည့်သွင်းထားပါသည်။ ထို့ကြောင့် Cloud Container များတွင်
+  thread မတိုက်ဘဲ Parallel Worker များကို တိကျစွာ မောင်းနှင်နိုင်ပြီဖြစ်ပါသည်။
+</div>
+
+<!-- ==================== PAGE 2 ==================== -->
+<div class="page-break"></div>
+
+<h2><span class="num">၃</span> CPU စမ်းသပ်မှုရလဒ်များ (Measured CPU Benchmarks)</h2>
+<p>
+  စမ်းသပ်မှုအားလုံးကို GPU (Metal/CUDA) လုံးဝပိတ်၍ <strong>Pure CPU Mode</strong> ဖြင့် (Apple M2 Pro ARM64, NEON + dotprod + i8mm, 16 GB RAM) တိုင်းတာထားပါသည်။
+  အသေးစိတ် JSON ရလဒ်များကို <code>benchmarks/results.json</code> တွင် သိမ်းဆည်းထားပါသည်။
+</p>
+
+<h3>၃.၁ Raj-0.6B Quantization နှိုင်းယှဉ်ချက် (mmproj = Q8_0, 4 CPU Threads)</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Quantization</th>
+      <th class="num-col">LLM Size</th>
+      <th class="num-col">Load Time</th>
+      <th class="num-col">Infer / Audio</th>
+      <th class="num-col">RTF (အမြန်နှုန်း)</th>
+      <th class="num-col">Edit Dist (CER)</th>
+      <th>သုံးသပ်ချက်</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="highlight">
+      <td><strong>Q8_0</strong> <span class="badge badge-green">Default</span></td>
+      <td class="num-col">609.8 MB</td>
+      <td class="num-col">0.79 s</td>
+      <td class="num-col">2.30 s / 8.12 s</td>
+      <td class="num-col"><strong>0.283</strong> (3.5× RT)</td>
+      <td class="num-col"><strong>1 / 137 (0.73%)</strong></td>
+      <td>အတိကျဆုံး (everyday 0/35, meeting 0/32)။ Audio encoder က အချိန်အဓိကယူသဖြင့် Q4_K_M နှင့် အမြန်နှုန်းကွာဟမှု +0.10s သာရှိ။</td>
+    </tr>
+    <tr>
+      <td>Q5_K_M</td>
+      <td class="num-col">423.8 MB</td>
+      <td class="num-col">0.77 s</td>
+      <td class="num-col">2.51 s / 8.12 s</td>
+      <td class="num-col">0.310 (3.2× RT)</td>
+      <td class="num-col">2 / 137 (1.46%)</td>
+      <td>အလယ်အလတ် ရွေးချယ်မှု။</td>
+    </tr>
+    <tr>
+      <td><strong>Q4_K_M</strong> <span class="badge badge-blue">Compact</span></td>
+      <td class="num-col"><strong>378.3 MB</strong></td>
+      <td class="num-col">0.62 s</td>
+      <td class="num-col"><strong>2.20 s</strong> / 8.12 s</td>
+      <td class="num-col"><strong>0.271</strong> (3.7× RT)</td>
+      <td class="num-col">3 / 137 (2.19%)</td>
+      <td>ဖိုင်ဆိုဒ် ၃၈% ပိုသေးပြီး အင်္ဂလိပ်စကားလုံးများ (meeting, online, AI) ကို မှန်ကန်စွာ ထိန်းသိမ်းနိုင်။</td>
+    </tr>
+    <tr class="danger">
+      <td>Q4_0 <span class="badge badge-red">ပယ်ဖျက်</span></td>
+      <td class="num-col">363.9 MB</td>
+      <td class="num-col">0.62 s</td>
+      <td class="num-col">2.12 s / 8.12 s</td>
+      <td class="num-col">0.261 (3.8× RT)</td>
+      <td class="num-col"><strong>21 / 137 (15.33%)</strong></td>
+      <td><strong>မသုံးသင့်ပါ</strong> — အင်္ဂလိပ် code-switching ပျက်စီးသွားသည် (<code>meeting</code> → <code>မီဒေး</code>, <code>online</code> → <code>အော်လိုင်း</code>)။</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>၃.၂ Howard-0.6B Quantization နှင့် Pre-Encoded Latents စမ်းသပ်ချက် (codec = Q8_0, 4 CPU Threads)</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Quantization</th>
+      <th class="num-col">Talker Size</th>
+      <th>Mode</th>
+      <th class="num-col">Wall / Audio</th>
+      <th class="num-col">RTF</th>
+      <th class="num-col">Raj QA (CER)</th>
+      <th>မှတ်ချက်</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Q8_0</td>
+      <td class="num-col">946.6 MB</td>
+      <td><code>cold_wav_xvec</code></td>
+      <td class="num-col">9.05 s / 3.76 s</td>
+      <td class="num-col">2.408</td>
+      <td class="num-col">2 / 67 (2.99%)</td>
+      <td>Speaker encoding ကို အကြိမ်တိုင်း ပြန်တွက်ရ။</td>
+    </tr>
+    <tr>
+      <td>Q8_0</td>
+      <td class="num-col">946.6 MB</td>
+      <td><code>warm_server_icl</code></td>
+      <td class="num-col">11.11 s / 3.76 s</td>
+      <td class="num-col">2.955</td>
+      <td class="num-col"><strong>0 / 67 (0.00%)</strong></td>
+      <td>အတိကျဆုံး (0 edit distance)၊ ဖိုင်ဆိုဒ်ပိုကြီး။</td>
+    </tr>
+    <tr class="highlight">
+      <td><strong>Q4_K_M</strong> <span class="badge badge-green">Default</span></td>
+      <td class="num-col"><strong>599.8 MB</strong></td>
+      <td><code>cold_wav_xvec</code></td>
+      <td class="num-col"><strong>7.17 s</strong> / 3.92 s</td>
+      <td class="num-col"><strong>1.829</strong></td>
+      <td class="num-col"><strong>1 / 67 (1.49%)</strong></td>
+      <td>Q8_0 ထက် <strong>1.32× ပိုမြန်</strong>၊ ဖိုင်ဆိုဒ် ၃၃% ပိုသေး။</td>
+    </tr>
+    <tr class="highlight">
+      <td><strong>Q4_K_M</strong> <span class="badge badge-green">Default</span></td>
+      <td class="num-col"><strong>599.8 MB</strong></td>
+      <td><code>warm_server_icl</code></td>
+      <td class="num-col">11.72 s / 4.24 s</td>
+      <td class="num-col">2.765</td>
+      <td class="num-col">2 / 67 (2.99%)</td>
+      <td>စာကြောင်းများစွာအတွက် မော်ဒယ်ပြန်တင်ချိန် (~1.4s+/line) သက်သာ။</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>၃.၃ Multi-Worker CPU Scaling — "Narrow Workers, Wide Parallelism" သက်သေပြချက်</h3>
+
+<div class="two-col">
+  <div class="chart-box">
+    <div class="chart-title">Raj-0.6B ASR (6 Clips = 16.2s Audio · Realtime Multiplier များလေ မြန်လေ)</div>
+    <svg viewBox="0 0 320 140" width="100%" height="122" xmlns="http://www.w3.org/2000/svg">
+      <!-- 1w x 2t -->
+      <text x="0" y="20" font-size="9" fill="#334155">1w × 2t</text>
+      <rect x="52" y="10" width="76" height="15" rx="3" fill="#94a3b8"/>
+      <text x="133" y="21" font-size="8.5" fill="#334155">2.23× RT (7.30s)</text>
+      <!-- 1w x 4t -->
+      <text x="0" y="47" font-size="9" fill="#334155">1w × 4t</text>
+      <rect x="52" y="37" width="127" height="15" rx="3" fill="#64748b"/>
+      <text x="184" y="48" font-size="8.5" fill="#334155">3.73× RT (4.35s)</text>
+      <!-- 1w x 8t -->
+      <text x="0" y="74" font-size="9" fill="#334155">1w × 8t</text>
+      <rect x="52" y="64" width="163" height="15" rx="3" fill="#0284c7"/>
+      <text x="220" y="75" font-size="8.5" fill="#0f172a">4.80× RT (3.38s)</text>
+      <!-- 2w x 4t -->
+      <text x="0" y="101" font-size="9" font-weight="700" fill="#0f766e">2w × 4t ★</text>
+      <rect x="52" y="91" width="214" height="16" rx="3" fill="#0d9488"/>
+      <text x="270" y="102" font-size="8.5" font-weight="700" fill="#0f766e">6.31×</text>
+      <text x="56" y="102" font-size="8" font-weight="700" fill="#ffffff">2.57s (+31% vs 1w×8t)</text>
+      <!-- 3w x 4t -->
+      <text x="0" y="128" font-size="9" fill="#334155">3w × 4t</text>
+      <rect x="52" y="118" width="184" height="15" rx="3" fill="#38bdf8"/>
+      <text x="241" y="129" font-size="8.5" fill="#334155">5.42× RT (3.00s)</text>
+    </svg>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-title">Howard-0.6B TTS (4 Lines = 14.5s Audio · Wall Time နည်းလေ မြန်လေ)</div>
+    <svg viewBox="0 0 320 140" width="100%" height="122" xmlns="http://www.w3.org/2000/svg">
+      <!-- 1w x 2t -->
+      <text x="0" y="20" font-size="9" fill="#334155">1w × 2t</text>
+      <rect x="52" y="10" width="215" height="15" rx="3" fill="#94a3b8"/>
+      <text x="58" y="21" font-size="8" fill="#ffffff">53.69s (0.27× RT)</text>
+      <!-- 1w x 4t -->
+      <text x="0" y="47" font-size="9" fill="#334155">1w × 4t</text>
+      <rect x="52" y="37" width="114" height="15" rx="3" fill="#64748b"/>
+      <text x="171" y="48" font-size="8.5" fill="#334155">28.57s (0.51× RT)</text>
+      <!-- 1w x 8t -->
+      <text x="0" y="74" font-size="9" fill="#334155">1w × 8t</text>
+      <rect x="52" y="64" width="69" height="15" rx="3" fill="#0284c7"/>
+      <text x="126" y="75" font-size="8.5" fill="#0f172a">17.31s (0.84× RT)</text>
+      <!-- 2w x 4t -->
+      <text x="0" y="101" font-size="9" font-weight="700" fill="#0f766e">2w × 4t ★</text>
+      <rect x="52" y="91" width="68" height="16" rx="3" fill="#0d9488"/>
+      <text x="125" y="102" font-size="8.5" font-weight="700" fill="#0f766e">17.08s (0.85× RT · RTF 1.18)</text>
+      <!-- 3w x 4t -->
+      <text x="0" y="128" font-size="9" fill="#334155">3w × 4t</text>
+      <rect x="52" y="118" width="78" height="15" rx="3" fill="#38bdf8"/>
+      <text x="135" y="129" font-size="8.5" fill="#334155">19.55s (0.74× RT)</text>
+    </svg>
+  </div>
+</div>
+
+<div class="callout amber">
+  <div class="callout-title">အရေးကြီးသော အင်ဂျင်နီယာ တွေ့ရှိချက် (Data-Driven Decision)</div>
+  <strong>၁။ Raj တွင် Q8_0 ကို Default ထားပြီး Howard တွင် Q4_K_M ကို Default ထားသင့်သည်</strong> — Raj ASR သည် အသံတိုတစ်ခုလျှင်
+  Token အနည်းငယ်သာ ထုတ်ရပြီး Audio Encoder (<code>mmproj</code>) က အချိန်အများစုယူသောကြောင့် <code>Q8_0</code> နှင့်
+  <code>Q4_K_M</code> အမြန်နှုန်း မကွာဘဲ <code>Q8_0</code> က မြန်မာစာလုံးပေါင်း ပိုမိုတိကျပါသည် (0.73% vs 2.19% CER)။
+  Howard TTS မှာမူ Token ရာပေါင်းများစွာကို Memory-Bandwidth ဖြင့် ထုတ်ရသောကြောင့် <code>Q4_K_M</code> က
+  <strong>1.32× ပိုမြန်ပြီး ဖိုင်ဆိုဒ် 350 MB နီးပါး သက်သာပါသည်</strong>။<br>
+  <strong>၂။ Core ၈ လုံးတူညီသော်လည်း <code>2w × 4t</code> သည် <code>1w × 8t</code> ထက် +31% ပိုမြန်သည်</strong> — 0.6B မော်ဒယ်များသည်
+  Thread ၄ ခုတွင် Memory Bandwidth ပြည့်သွားသောကြောင့် Worker ခွဲ၍ စာကြောင်း/အသံပိုင်းများကို တစ်ပြိုင်နက်တွက်ခြင်းက အမြန်ဆုံးဖြစ်ပါသည်။
+</div>
+
+<!-- ==================== PAGE 3 ==================== -->
+<div class="page-break"></div>
+
+<h2><span class="num">၄</span> Cloud CPU Optimization ဗိသုကာ (Architecture)</h2>
+
+<div class="two-col">
+  <div class="card">
+    <h4>၁။ Multi-ISA Runtime Auto-Dispatch</h4>
+    <p>
+      <code>llama.cpp</code> နှင့် <code>qwentts.cpp</code> နှစ်ခုလုံးကို
+      <code>-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON</code>
+      ဖြင့် build လုပ်ထားပါသည်။ Cloud CPU (AVX2, AVX-512, AVX-VNNI, AMX သို့မဟုတ် ARM i8mm/SVE) ကို
+      အလိုအလျောက် စစ်ဆေးပြီး အမြန်ဆုံး SIMD Kernel ကို ရွေးချယ်အသုံးပြုပါသည်။
+    </p>
+  </div>
+  <div class="card">
+    <h4>၂။ Cgroup-Aware Auto-Scheduling</h4>
+    <p>
+      Cloud Container များတွင် <code>nproc</code> က Host Core ၆၄ လုံးကို ပြသော်လည်း Container ကို 4–8 vCPU သာ
+      ကန့်သတ်ထားတတ်ပါသည်။ <code>raj_howard/sysinfo.py</code> နှင့် patched <code>backend.h</code> တို့သည်
+      Linux cgroup v1/v2 quota ကို ဖတ်ပြီး Worker × Thread အချိုးကို အလိုအလျောက် ချိန်ညှိပေးပါသည်။
+    </p>
+  </div>
+  <div class="card">
+    <h4>၃။ Pre-Encoded Voice Latents (~5 KB)</h4>
+    <p>
+      <code>female</code>, <code>male</code>, <code>reference</code> အသံနမူနာများကို <code>qwen-codec --talker</code>
+      ဖြင့် <code>voice.spk</code> (4 KB) + <code>voice.rvq</code> (1.2 KB) အဖြစ် ကြိုတင် Encode လုပ်ထားသောကြောင့်
+      Voiceover တစ်ကြောင်းချင်းစီ ထုတ်တိုင်း Speaker/Codec Encoder ကို ပြန်တွက်ရန် မလိုတော့ပါ။
+    </p>
+  </div>
+  <div class="card">
+    <h4>၄။ Zero-Compile &amp; 100% Offline Ready</h4>
+    <p>
+      Codex Cloud ကဲ့သို့ Container Init ပြီးနောက် Internet ပိတ်သော ပတ်ဝန်းကျင်များအတွက်
+      <code>raj-howard setup</code> တစ်ကြောင်းတည်းဖြင့် မော်ဒယ်များကို Cache ထဲသို့ ကြိုတင်သိမ်းဆည်းနိုင်ပြီး
+      Python ပြင်ပ Library လုံးဝမလို (Pure stdlib) သဖြင့် အချိန်ကုန် <code>pip install</code> ပြဿနာ ကင်းဝေးပါသည်။
+    </p>
+  </div>
+</div>
+
+<h2><span class="num">၅</span> Raj + Howard တွဲဖက်အသုံးပြုပုံ (Closed-Loop Workflows)</h2>
+<p>
+  ASR နှင့် TTS နှစ်ခုကို တစ်ခုတည်းအဖြစ် ပေါင်းစပ်ထားသောကြောင့် သာမန် TTS/ASR သီးခြားသုံးခြင်းထက် ပိုမိုစွမ်းဆောင်နိုင်သော
+  အလိုအလျောက် Workflow နှစ်မျိုး ရရှိပါသည် —
+</p>
+
+<div class="chart-box">
+  <div class="chart-title">Workflow A: အလိုအလျောက် စစ်ဆေးပြီး Voiceover + Subtitle ထုတ်လုပ်ခြင်း (<code>raj-howard narrate --verify</code>)</div>
+  <svg viewBox="0 0 680 92" width="100%" height="90" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+      </marker>
+    </defs>
+    <!-- Box 1 -->
+    <rect x="2" y="14" width="114" height="52" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="59" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">Burmese + EN Script</text>
+    <text x="59" y="50" text-anchor="middle" font-size="8" fill="#475569">။ / ၊ / . ဖြင့် စာကြောင်းခွဲ</text>
+    <line x1="116" y1="40" x2="136" y2="40" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Box 2 -->
+    <rect x="138" y="14" width="128" height="52" rx="7" fill="#e0f2fe" stroke="#0284c7"/>
+    <text x="202" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#075985">Howard-0.6B (Parallel)</text>
+    <text x="202" y="50" text-anchor="middle" font-size="8" fill="#0369a1">Q4_K_M · .spk/.rvq · 2–4w</text>
+    <line x1="266" y1="40" x2="286" y2="40" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Box 3 -->
+    <rect x="288" y="14" width="132" height="52" rx="7" fill="#ccfbf1" stroke="#0d9488"/>
+    <text x="354" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#115e59">Raj-0.6B QA Verify</text>
+    <text x="354" y="50" text-anchor="middle" font-size="8" fill="#0f766e">CER စစ် · မမှန်လျှင် Retry</text>
+    <!-- Retry loop arrow -->
+    <path d="M 354 66 L 354 83 L 202 83 L 202 68" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+    <text x="278" y="79" text-anchor="middle" font-size="7.5" font-weight="600" fill="#b45309">CER &gt; 0.12 (Seed အသစ်ဖြင့် ပြန်ထုတ်)</text>
+    <line x1="420" y1="40" x2="440" y2="40" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Box 4 -->
+    <rect x="442" y="14" width="110" height="52" rx="7" fill="#fef3c7" stroke="#d97706"/>
+    <text x="497" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">ffmpeg Post-Mix</text>
+    <text x="497" y="50" text-anchor="middle" font-size="8" fill="#b45309">Trim · Pause · -16 LUFS</text>
+    <line x1="552" y1="40" x2="572" y2="40" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Box 5 -->
+    <rect x="574" y="14" width="104" height="52" rx="7" fill="#0f172a" stroke="#0f172a"/>
+    <text x="626" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">Final Output</text>
+    <text x="626" y="50" text-anchor="middle" font-size="8" fill="#7dd3fc">.mp3/.wav + .srt</text>
+  </svg>
+</div>
+
+<div class="chart-box">
+  <div class="chart-title">Workflow B: စာသားရိုက်စရာမလိုသော Zero-Transcript Voice Cloning (<code>raj-howard clone</code>)</div>
+  <svg viewBox="0 0 680 62" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="8" width="142" height="44" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="73" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">Reference Clip (4–10s)</text>
+    <text x="73" y="42" text-anchor="middle" font-size="8" fill="#475569">MP3 / WAV / M4A မည်သည်မဆို</text>
+    <line x1="144" y1="30" x2="168" y2="30" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="170" y="8" width="150" height="44" rx="7" fill="#ccfbf1" stroke="#0d9488"/>
+    <text x="245" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#115e59">Raj-0.6B Auto-Transcribe</text>
+    <text x="245" y="42" text-anchor="middle" font-size="8" fill="#0f766e">voice.txt အလိုအလျောက်ရေး</text>
+    <line x1="320" y1="30" x2="344" y2="30" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="346" y="8" width="154" height="44" rx="7" fill="#e0f2fe" stroke="#0284c7"/>
+    <text x="423" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#075985">qwen-codec --talker</text>
+    <text x="423" y="42" text-anchor="middle" font-size="8" fill="#0369a1">voice.spk + voice.rvq ထုတ်</text>
+    <line x1="500" y1="30" x2="524" y2="30" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="526" y="8" width="152" height="44" rx="7" fill="#0f172a" stroke="#0f172a"/>
+    <text x="602" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">Reusable ICL Voice</text>
+    <text x="602" y="42" text-anchor="middle" font-size="8" fill="#7dd3fc">--voice &lt;name&gt; ဖြင့် အသင့်သုံး</text>
+  </svg>
+</div>
+
+<div class="callout">
+  <div class="callout-title">End-to-End လက်တွေ့စမ်းသပ် အောင်မြင်မှုရလဒ် (<code>benchmarks/demo_icl.mp3</code>)</div>
+  မြန်မာ-အင်္ဂလိပ် ရောနှောထားသော စာကြောင်း ၂ ကြောင်း (<code>"မင်္ဂလာပါ။ ဒီနေ့ demo မှာ Raj နဲ့ Howard ကို CPU ပေါ်မှာ တွဲသုံးပြပါမယ်။
+  Voiceover နဲ့ subtitle တွေကို cloud ပေါ်မှာ အလွယ်တကူ ထုတ်နိုင်ပါပြီ။"</code>) ကို <code>--voice male --verify --srt</code> ဖြင့်
+  စမ်းသပ်ရာ — Auto-Planner က <code>2w × 4t</code> ရွေးချယ်ပြီး Raj QA က Chunk 2 ကို အလိုအလျောက် Retry လုပ်၍
+  Chunk နှစ်ခုစလုံး <strong>PASS (CER 0.1167 နှင့် 0.0500)</strong> ဖြစ်ကာ <code>-16 LUFS</code> normalized <strong>7.18s MP3 + SRT</strong> ဖိုင်ကို
+  ထုတ်ပေးနိုင်ခဲ့ပါသည်။ ထို MP3 ကို <code>raj-howard transcribe</code> ဖြင့် ပြန်လည်စစ်ဆေးရာ <strong>2.79s (RTF 0.388)</strong> အတွင်း ပြီးစီးခဲ့ပါသည်။
+</div>
+
+<!-- ==================== PAGE 4 ==================== -->
+<div class="page-break"></div>
+
+<h2><span class="num">၆</span> လက်တွေ့အသုံးပြုရန် CLI Command များ (Quick Start)</h2>
+
+<pre><span class="c"># ၁။ CPU, cgroup quota, ISA flags, binaries, models နှင့် voices များကို စစ်ဆေးခြင်း</span>
+python3 -m raj_howard doctor
+
+<span class="c"># ၂။ Cloud Container Init အဆင့်တွင် မော်ဒယ်များကို Offline အသုံးပြုရန် ကြိုတင် Download လုပ်ခြင်း</span>
+python3 -m raj_howard setup
+
+<span class="c"># ၃။ Raj QA စစ်ဆေးမှုပါသော မြန်မာ-အင်္ဂလိပ် Voiceover MP3 + SRT Subtitle ထုတ်လုပ်ခြင်း</span>
+python3 -m raj_howard narrate \
+  --script script.txt --voice female --verify \
+  --srt voiceover.srt --json-out voiceover.json -o voiceover.mp3
+
+<span class="c"># ၄။ စာသားရိုက်စရာမလိုဘဲ အသံနမူနာတစ်ခုမှ Voice Clone ပြုလုပ်ခြင်း (Raj auto-transcribes)</span>
+python3 -m raj_howard clone --audio speaker_clip.mp3 --name narrator
+
+<span class="c"># ၅။ အသံဖိုင်/ဗီဒီယိုဖိုင်ကို SRT သို့မဟုတ် TXT အဖြစ် စာသားပြောင်းခြင်း</span>
+python3 -m raj_howard transcribe meeting.mp4 --format srt --srt meeting.srt
+
+<span class="c"># ၆။ Local OpenAI-Compatible HTTP Server နှစ်ခု (Howard :8080 + Raj :8081) တစ်ပြိုင်နက် ဖွင့်ခြင်း</span>
+python3 -m raj_howard serve --tts-port 8080 --asr-port 8081</pre>
+
+<h2><span class="num">၇</span> ဖိုင်အရွယ်အစားနှင့် Cloud Container အကြံပြုချက်</h2>
+
+<div class="two-col">
+  <div>
+    <h3>Combo Disk Footprint</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>အစိတ်အပိုင်း</th>
+          <th class="num-col">Standard</th>
+          <th class="num-col">Compact</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Howard-0.6B Talker (<code>Q4_K_M</code>)</td>
+          <td class="num-col">600 MB</td>
+          <td class="num-col">600 MB</td>
+        </tr>
+        <tr>
+          <td>Howard-12Hz Codec (<code>Q8_0</code>)</td>
+          <td class="num-col">278 MB</td>
+          <td class="num-col">278 MB</td>
+        </tr>
+        <tr>
+          <td>Raj-0.6B LLM (<code>Q8_0</code> / <code>Q4_K_M</code>)</td>
+          <td class="num-col">610 MB</td>
+          <td class="num-col">378 MB</td>
+        </tr>
+        <tr>
+          <td>Raj-0.6B Audio Encoder (<code>Q8_0</code>)</td>
+          <td class="num-col">198 MB</td>
+          <td class="num-col">198 MB</td>
+        </tr>
+        <tr>
+          <td>Multi-ISA Runtime + Voices</td>
+          <td class="num-col">~30 MB</td>
+          <td class="num-col">~30 MB</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>စုစုပေါင်း (Total)</strong></td>
+          <td class="num-col"><strong>~1.72 GB</strong></td>
+          <td class="num-col"><strong>~1.48 GB</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <h3>Cloud Container Tier အလိုက် စွမ်းဆောင်ရည်</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Cloud Tier</th>
+          <th>Auto Plan</th>
+          <th>ခန့်မှန်း Throughput</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>4 vCPU / 8 GB</strong></td>
+          <td><code>1w × 4t</code></td>
+          <td>Raj ~3.5× RT<br>Howard ~0.4–0.5× RT</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>8 vCPU / 16 GB</strong></td>
+          <td><code>2w × 4t</code></td>
+          <td>Raj ~6.3× RT<br>Howard ~0.85–1.1× RT</td>
+        </tr>
+        <tr>
+          <td><strong>16 vCPU / 32 GB</strong></td>
+          <td><code>4w × 4t</code></td>
+          <td>Raj ~10–12× RT<br>Howard ~1.5–2.0× RT</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2><span class="num">၈</span> Cloud သို့ ဖြန့်ချိရန် နောက်ထပ်အဆင့်များ (Deployment Roadmap)</h2>
+<ul class="checklist">
+  <li><span class="chk">1.</span> <strong>GitHub Actions ဖြင့် Prebuilt Multi-ISA Binaries ထုတ်ခြင်း</strong> — <code>raj-howard-cpu</code> repo ကို GitHub သို့ push လုပ်ပြီး <code>.github/workflows/build-runtime.yml</code> ကို run လိုက်ပါက <code>linux-x86_64</code>, <code>linux-arm64</code> နှင့် <code>macos-arm64</code> portable tarball များ အလိုအလျောက် ထွက်လာပါမည်။</li>
+  <li><span class="chk">2.</span> <strong>Docker Image တည်ဆောက်ခြင်း</strong> — <code>docker build -f docker/Dockerfile.cpu -t raj-howard:cpu .</code> ဖြင့် Raj + Howard နှစ်မျိုးလုံးပါသော slim Linux CPU image ကို တိုက်ရိုက် အသုံးပြုနိုင်ပါသည်။</li>
+  <li><span class="chk">3.</span> <strong>Hugging Face တွင် Compact Weights နှင့် Pre-Encoded Voices တင်ခြင်း</strong> — <code>Raj-0.6B-Q4_K_M.gguf</code> (378 MB) နှင့် <code>voices/{female,male,reference}</code> ဖိုင်များကို တင်ထားပါက Cloud Sandbox များတွင် ပြန်လည် Quantize/Encode လုပ်စရာမလိုဘဲ ချက်ချင်း Download ဆွဲသုံးနိုင်ပါမည်။</li>
+  <li><span class="chk">4.</span> <strong>Cloud Agent Skill ထည့်သွင်းခြင်း</strong> — <code>SKILL.md</code> ကို Codex Cloud, Claude Cloud နှင့် Antigravity Cloud workspace များထဲ ထည့်လိုက်ပါက AI Agent များက Voiceover, Voice Cloning နှင့် Transcription တို့ကို CLI command များဖြင့် အလိုအလျောက် လုပ်ဆောင်ပေးနိုင်ပါမည်။</li>
+</ul>
+
+<div class="callout green" style="margin-top: 10px;">
+  <div class="callout-title">တည်ဆောက်ထားသော အဓိကဖိုင်များ</div>
+  <code>raj_howard/</code> (CLI &amp; Engine) · <code>patches/qwentts-cpu-cloud.patch</code> · <code>docker/Dockerfile.cpu</code> ·
+  <code>.github/workflows/build-runtime.yml</code> · <code>SKILL.md</code> · <code>README.md</code> ·
+  <code>benchmarks/results.json</code> · <code>benchmarks/demo_icl.mp3</code> · <code>voices/{female,male,reference}/</code>
+</div>
+
+</body>
+</html>

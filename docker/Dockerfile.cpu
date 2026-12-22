@@ -1,0 +1,91 @@
+# syntax=docker/dockerfile:1
+# Multi-ISA Linux CPU image bundling both Raj-0.6B (llama.cpp) and Howard-0.6B (patched qwentts.cpp)
+# Builds loadable ggml CPU backend variants (SSE4.2, AVX2, AVX-512, AVX-VNNI, AMX / ARM NEON+i8mm+SVE)
+# so the same container runs at native SIMD speed on any cloud CPU (Codex / Claude / Antigravity Cloud).
+
+ARG QWENTTS_REV=f7e9ad57e01b2fb6a3f55785d683e09a19cc0153
+ARG LLAMACPP_REV=cbaade73f34790b5c1df0127cb878bc1bc81e974
+
+# ------------------------------------------------------------------ Stage 1: build qwentts.cpp
+FROM ubuntu:24.04 AS build-howard
+ARG QWENTTS_REV
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+RUN git init qwentts.cpp && cd qwentts.cpp \
+    && git remote add origin https://github.com/ServeurpersoCom/qwentts.cpp.git \
+    && git fetch --depth 1 origin "${QWENTTS_REV}" \
+    && git checkout FETCH_HEAD \
+    && git submodule update --init --recursive --depth 1
+COPY patches/qwentts-cpu-cloud.patch /tmp/qwentts-cpu-cloud.patch
+RUN git -C qwentts.cpp apply /tmp/qwentts-cpu-cloud.patch \
+    && cmake -S qwentts.cpp -B qwentts.cpp/build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
+        -DGGML_BACKEND_DL=ON \
+        -DGGML_CPU_ALL_VARIANTS=ON \
+        -DGGML_BLAS=ON \
+        -DGGML_BLAS_VENDOR=OpenBLAS \
+    && cmake --build qwentts.cpp/build --target qwen-tts qwen-codec tts-server test-abi-c -j"$(nproc)"
+
+# ------------------------------------------------------------------ Stage 2: build llama.cpp
+FROM ubuntu:24.04 AS build-raj
+ARG LLAMACPP_REV
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+RUN git init llama.cpp && cd llama.cpp \
+    && git remote add origin https://github.com/ggml-org/llama.cpp.git \
+    && git fetch --depth 1 origin "${LLAMACPP_REV}" \
+    && git checkout FETCH_HEAD \
+    && cmake -S . -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
+        -DGGML_BACKEND_DL=ON \
+        -DGGML_CPU_ALL_VARIANTS=ON \
+        -DGGML_BLAS=ON \
+        -DGGML_BLAS_VENDOR=OpenBLAS \
+        -DGGML_CUDA=OFF -DGGML_METAL=OFF -DGGML_VULKAN=OFF \
+        -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+        -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_OPENSSL=OFF \
+    && cmake --build build --target llama-server llama-quantize llama-mtmd-cli -j"$(nproc)"
+
+# ------------------------------------------------------------------ Stage 3: slim CPU runtime
+# Same base as the build stages, so glibc, libstdc++ and OpenBLAS always match the binaries.
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ffmpeg libgomp1 libopenblas0-pthread ca-certificates python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Keep Howard and Raj binaries in separate subdirs so each loads its own matched libggml-cpu-*.so
+RUN mkdir -p /opt/raj-howard/howard /opt/raj-howard/raj /opt/raj-howard/bin /opt/raj-howard/models
+COPY --from=build-howard /build/qwentts.cpp/build/qwen-tts \
+                         /build/qwentts.cpp/build/qwen-codec \
+                         /build/qwentts.cpp/build/tts-server \
+                         /build/qwentts.cpp/build/*.so* /opt/raj-howard/howard/
+COPY --from=build-raj /build/llama.cpp/build/bin/llama-server \
+                      /build/llama.cpp/build/bin/llama-quantize \
+                      /build/llama.cpp/build/bin/llama-mtmd-cli \
+                      /build/llama.cpp/build/bin/*.so* /opt/raj-howard/raj/
+
+# Thin wrapper symlinks/scripts setting matched LD_LIBRARY_PATH per binary
+RUN printf '#!/bin/sh\nexport LD_LIBRARY_PATH="/opt/raj-howard/howard:${LD_LIBRARY_PATH}"\nexec "/opt/raj-howard/howard/$(basename "$0")" "$@"\n' > /opt/raj-howard/bin/_howard_wrap \
+    && printf '#!/bin/sh\nexport LD_LIBRARY_PATH="/opt/raj-howard/raj:${LD_LIBRARY_PATH}"\nexec "/opt/raj-howard/raj/$(basename "$0")" "$@"\n' > /opt/raj-howard/bin/_raj_wrap \
+    && chmod +x /opt/raj-howard/bin/_howard_wrap /opt/raj-howard/bin/_raj_wrap \
+    && for b in qwen-tts qwen-codec tts-server; do ln -s /opt/raj-howard/bin/_howard_wrap /opt/raj-howard/bin/$b; done \
+    && for b in llama-server llama-quantize llama-mtmd-cli; do ln -s /opt/raj-howard/bin/_raj_wrap /opt/raj-howard/bin/$b; done
+
+WORKDIR /opt/raj-howard/app
+COPY pyproject.toml README.md ./
+COPY raj_howard ./raj_howard
+COPY voices /opt/raj-howard/voices
+RUN pip install --no-cache-dir --no-deps --break-system-packages .
+
+ENV PATH="/opt/raj-howard/bin:${PATH}" \
+    RAJ_HOWARD_HOME="/opt/raj-howard" \
+    PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["raj-howard"]
+CMD ["doctor"]

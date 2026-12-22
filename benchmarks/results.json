@@ -1,0 +1,322 @@
+{
+  "host": {
+    "os_name": "darwin",
+    "arch": "arm64",
+    "logical_cpus": 12,
+    "physical_cpus": 12,
+    "cgroup_cpus": null,
+    "effective_cpus": 12,
+    "ram_gb": 16.0,
+    "isa_flags": [
+      "neon",
+      "asimddp",
+      "i8mm",
+      "bf16",
+      "fp16"
+    ]
+  },
+  "raj_quants": [
+    {
+      "quant": "Q8_0",
+      "llm_mb": 609.8,
+      "load_s": 0.79,
+      "total_audio_s": 8.12,
+      "total_infer_s": 2.3,
+      "rtf": 0.283,
+      "aggregate_cer": 0.0073,
+      "aggregate_edit": "1/137",
+      "clips": [
+        {
+          "clip": "everyday",
+          "audio_s": 1.85,
+          "infer_s": 0.65,
+          "rtf": 0.349,
+          "edit_dist": "0/35",
+          "cer": 0.0,
+          "hyp": "ဒီနေ့ မိုးရွာ လို့ အိမ် မှာ စာဖတ်နေ ပါ တယ်."
+        },
+        {
+          "clip": "meeting",
+          "audio_s": 1.85,
+          "infer_s": 0.45,
+          "rtf": 0.242,
+          "edit_dist": "0/32",
+          "cer": 0.0,
+          "hyp": "ဒီနေ့ meeting ကို online က နေ တက် ပါ မယ်."
+        },
+        {
+          "clip": "reference",
+          "audio_s": 4.42,
+          "infer_s": 1.21,
+          "rtf": 0.273,
+          "edit_dist": "1/70",
+          "cer": 0.0143,
+          "hyp": "မြန်မာဘာသာစကားအတွက် AI အသံပလပ်ဖောင်းဖြစ်ပါတယ်။ စိတ်ချစွာအသုံးပြုနိုင်ပါတယ်။"
+        }
+      ]
+    },
+    {
+      "quant": "Q5_K_M",
+      "llm_mb": 423.8,
+      "load_s": 0.77,
+      "total_audio_s": 8.12,
+      "total_infer_s": 2.51,
+      "rtf": 0.31,
+      "aggregate_cer": 0.0146,
+      "aggregate_edit": "2/137",
+      "clips": [
+        {
+          "clip": "everyday",
+          "audio_s": 1.85,
+          "infer_s": 0.7,
+          "rtf": 0.379,
+          "edit_dist": "1/35",
+          "cer": 0.0286,
+          "hyp": "ဒီနေ့ မိုးရွာ လို အိမ် မှာ စာဖတ်နေ ပါ တယ်."
+        },
+        {
+          "clip": "meeting",
+          "audio_s": 1.85,
+          "infer_s": 0.5,
+          "rtf": 0.268,
+          "edit_dist": "0/32",
+          "cer": 0.0,
+          "hyp": "ဒီနေ့ meeting ကို online က နေ တက် ပါ မယ်."
+        },
+        {
+          "clip": "reference",
+          "audio_s": 4.42,
+          "infer_s": 1.32,
+          "rtf": 0.298,
+          "edit_dist": "1/70",
+          "cer": 0.0143,
+          "hyp": "မြန်မာဘာသာစကားအတွက် AI အသံပလတ်ဖောင်းဖြစ်ပါတယ်။ စိတ်ချစွာအသုံးပြုနိုင်ပါတယ်။"
+        }
+      ]
+    },
+    {
+      "quant": "Q4_K_M",
+      "llm_mb": 378.3,
+      "load_s": 0.62,
+      "total_audio_s": 8.12,
+      "total_infer_s": 2.2,
+      "rtf": 0.271,
+      "aggregate_cer": 0.0219,
+      "aggregate_edit": "3/137",
+      "clips": [
+        {
+          "clip": "everyday",
+          "audio_s": 1.85,
+          "infer_s": 0.61,
+          "rtf": 0.327,
+          "edit_dist": "1/35",
+          "cer": 0.0286,
+          "hyp": "ဒီနေ့ မိုးရွာ လို အိမ် မှာ စာဖတ်နေ ပါ တယ်."
+        },
+        {
+          "clip": "meeting",
+          "audio_s": 1.85,
+          "infer_s": 0.44,
+          "rtf": 0.238,
+          "edit_dist": "1/32",
+          "cer": 0.0312,
+          "hyp": "ဒီနေ့ meeting ကို online က နေ တပ် ပါ မယ်."
+        },
+        {
+          "clip": "reference",
+          "audio_s": 4.42,
+          "infer_s": 1.15,
+          "rtf": 0.261,
+          "edit_dist": "1/70",
+          "cer": 0.0143,
+          "hyp": "မြန်မာဘာသာစကားအတွက် AI အသံပလတ်ဖောင်းဖြစ်ပါတယ်။ စိတ်ချစွာအသုံးပြုနိုင်ပါတယ်။"
+        }
+      ]
+    },
+    {
+      "quant": "Q4_0",
+      "llm_mb": 363.9,
+      "load_s": 0.62,
+      "total_audio_s": 8.12,
+      "total_infer_s": 2.12,
+      "rtf": 0.261,
+      "aggregate_cer": 0.1533,
+      "aggregate_edit": "21/137",
+      "clips": [
+        {
+          "clip": "everyday",
+          "audio_s": 1.85,
+          "infer_s": 0.54,
+          "rtf": 0.292,
+          "edit_dist": "1/35",
+          "cer": 0.0286,
+          "hyp": "ဒီနေ့ မိုးရွာ လို အိမ် မှာ စာဖတ် နေ ပါ တယ်"
+        },
+        {
+          "clip": "meeting",
+          "audio_s": 1.85,
+          "infer_s": 0.52,
+          "rtf": 0.283,
+          "edit_dist": "17/32",
+          "cer": 0.5312,
+          "hyp": "ဒီနေ့ မီဒေး ကို အော်လိုင်း က နေ တက် ပါ မယ်"
+        },
+        {
+          "clip": "reference",
+          "audio_s": 4.42,
+          "infer_s": 1.06,
+          "rtf": 0.239,
+          "edit_dist": "3/70",
+          "cer": 0.0429,
+          "hyp": "မြန်မာ ဘာသာစကာ အတွက် AI အသံ ပလပ်ဖောင် ဖြစ် ပါ တယ် စိတ်ချစွာ အသုံးပြု နိုင် ပါ တယ်"
+        }
+      ]
+    }
+  ],
+  "raj_scaling": [
+    {
+      "workers": 1,
+      "threads": 2,
+      "total_audio_s": 16.24,
+      "wall_s": 7.3,
+      "effective_rtf": 0.449,
+      "realtime_x": 2.23
+    },
+    {
+      "workers": 1,
+      "threads": 4,
+      "total_audio_s": 16.24,
+      "wall_s": 4.35,
+      "effective_rtf": 0.268,
+      "realtime_x": 3.73
+    },
+    {
+      "workers": 1,
+      "threads": 8,
+      "total_audio_s": 16.24,
+      "wall_s": 3.38,
+      "effective_rtf": 0.208,
+      "realtime_x": 4.8
+    },
+    {
+      "workers": 2,
+      "threads": 4,
+      "total_audio_s": 16.24,
+      "wall_s": 2.57,
+      "effective_rtf": 0.158,
+      "realtime_x": 6.31
+    },
+    {
+      "workers": 3,
+      "threads": 4,
+      "total_audio_s": 16.24,
+      "wall_s": 3.0,
+      "effective_rtf": 0.185,
+      "realtime_x": 5.42
+    }
+  ],
+  "howard_quants_and_latents": [
+    {
+      "quant": "Q8_0",
+      "talker_mb": 946.6,
+      "mode": "cold_wav_xvec",
+      "audio_s": 3.76,
+      "wall_s": 9.05,
+      "rtf": 2.408,
+      "raj_edit": "2/67",
+      "raj_cer": 0.0299
+    },
+    {
+      "quant": "Q8_0",
+      "talker_mb": 946.6,
+      "mode": "cold_spk_icl",
+      "audio_s": 3.76,
+      "wall_s": 11.97,
+      "rtf": 3.183,
+      "raj_edit": "0/67",
+      "raj_cer": 0.0
+    },
+    {
+      "quant": "Q8_0",
+      "talker_mb": 946.6,
+      "mode": "warm_server_icl",
+      "audio_s": 3.76,
+      "wall_s": 11.11,
+      "rtf": 2.955,
+      "raj_edit": "0/67",
+      "raj_cer": 0.0
+    },
+    {
+      "quant": "Q4_K_M",
+      "talker_mb": 599.8,
+      "mode": "cold_wav_xvec",
+      "audio_s": 3.92,
+      "wall_s": 7.17,
+      "rtf": 1.829,
+      "raj_edit": "1/67",
+      "raj_cer": 0.0149
+    },
+    {
+      "quant": "Q4_K_M",
+      "talker_mb": 599.8,
+      "mode": "cold_spk_icl",
+      "audio_s": 4.24,
+      "wall_s": 13.15,
+      "rtf": 3.102,
+      "raj_edit": "2/67",
+      "raj_cer": 0.0299
+    },
+    {
+      "quant": "Q4_K_M",
+      "talker_mb": 599.8,
+      "mode": "warm_server_icl",
+      "audio_s": 4.24,
+      "wall_s": 11.72,
+      "rtf": 2.765,
+      "raj_edit": "2/67",
+      "raj_cer": 0.0299
+    }
+  ],
+  "howard_scaling": [
+    {
+      "workers": 1,
+      "threads": 2,
+      "audio_s": 14.48,
+      "wall_s": 53.69,
+      "effective_rtf": 3.708,
+      "realtime_x": 0.27
+    },
+    {
+      "workers": 1,
+      "threads": 4,
+      "audio_s": 14.48,
+      "wall_s": 28.57,
+      "effective_rtf": 1.973,
+      "realtime_x": 0.51
+    },
+    {
+      "workers": 1,
+      "threads": 8,
+      "audio_s": 14.48,
+      "wall_s": 17.31,
+      "effective_rtf": 1.195,
+      "realtime_x": 0.84
+    },
+    {
+      "workers": 2,
+      "threads": 4,
+      "audio_s": 14.48,
+      "wall_s": 17.08,
+      "effective_rtf": 1.18,
+      "realtime_x": 0.85
+    },
+    {
+      "workers": 3,
+      "threads": 4,
+      "audio_s": 14.48,
+      "wall_s": 19.55,
+      "effective_rtf": 1.35,
+      "realtime_x": 0.74
+    }
+  ]
+}

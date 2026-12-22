@@ -1,0 +1,145 @@
+name: Build Portable Multi-ISA CPU Runtimes
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+env:
+  QWENTTS_REV: f7e9ad57e01b2fb6a3f55785d683e09a19cc0153
+  LLAMACPP_REV: cbaade73f34790b5c1df0127cb878bc1bc81e974
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: python3 -m unittest discover -s tests -t .
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/Dockerfile.cpu -t raj-howard:cpu .
+      - name: Check binaries start and preset voices are found
+        run: |
+          # tts-server exits 1 after printing its usage, so look for the text
+          [[ "$(docker run --rm --entrypoint tts-server raj-howard:cpu --help 2>&1 || true)" == *Usage:* ]]
+          docker run --rm --entrypoint llama-server raj-howard:cpu --version
+          docker run --rm raj-howard:cpu doctor > doctor.json || true   # exits 1: the image has no weights
+          python3 -c 'import json; d = json.load(open("doctor.json")); assert {"female", "male"} <= set(d["voices"]), d; assert "MISSING" not in d["binaries"].values(), d'
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            cmake_extra: "-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
+          - name: linux-arm64
+            os: ubuntu-22.04-arm
+            cmake_extra: "-DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
+          - name: macos-arm64
+            os: macos-14
+            cmake_extra: "-DGGML_METAL=OFF -DGGML_BLAS=ON"
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ ninja-build pkg-config libopenblas-dev
+
+      - name: Build patched qwentts.cpp (Howard-0.6B CPU runtime)
+        run: |
+          git init qwentts.cpp
+          cd qwentts.cpp
+          git remote add origin https://github.com/ServeurpersoCom/qwentts.cpp.git
+          git fetch --depth 1 origin "${QWENTTS_REV}"
+          git checkout FETCH_HEAD
+          git submodule update --init --recursive --depth 1
+          git apply "${GITHUB_WORKSPACE}/patches/qwentts-cpu-cloud.patch"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_extra }}
+          cmake --build build --target qwen-tts qwen-codec tts-server test-abi-c -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+
+      - name: Build llama.cpp (Raj-0.6B CPU runtime)
+        run: |
+          git init llama.cpp
+          cd llama.cpp
+          git remote add origin https://github.com/ggml-org/llama.cpp.git
+          git fetch --depth 1 origin "${LLAMACPP_REV}"
+          git checkout FETCH_HEAD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_extra }} \
+            -DGGML_CUDA=OFF -DGGML_METAL=OFF -DGGML_VULKAN=OFF \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_OPENSSL=OFF
+          cmake --build build --target llama-server llama-quantize llama-mtmd-cli -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+
+      - name: Package portable tarball
+        run: |
+          STAGE="raj-howard-runtime-${{ matrix.name }}"
+          mkdir -p "${STAGE}/howard" "${STAGE}/raj" "${STAGE}/bin"
+          cp -a qwentts.cpp/build/qwen-tts qwentts.cpp/build/qwen-codec qwentts.cpp/build/tts-server "${STAGE}/howard/"
+          cp -a qwentts.cpp/build/*.so* qwentts.cpp/build/*.dylib "${STAGE}/howard/" 2>/dev/null || true
+          cp -a llama.cpp/build/bin/llama-server llama.cpp/build/bin/llama-quantize llama.cpp/build/bin/llama-mtmd-cli "${STAGE}/raj/"
+          cp -a llama.cpp/build/bin/*.so* llama.cpp/build/bin/*.dylib "${STAGE}/raj/" 2>/dev/null || true
+
+          cat <<'EOF' > "${STAGE}/bin/_howard_wrap"
+          #!/bin/sh
+          DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../howard" && pwd)"
+          export LD_LIBRARY_PATH="${DIR}:${LD_LIBRARY_PATH}"
+          export DYLD_LIBRARY_PATH="${DIR}:${DYLD_LIBRARY_PATH}"
+          exec "${DIR}/$(basename "$0")" "$@"
+          EOF
+          cat <<'EOF' > "${STAGE}/bin/_raj_wrap"
+          #!/bin/sh
+          DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../raj" && pwd)"
+          export LD_LIBRARY_PATH="${DIR}:${LD_LIBRARY_PATH}"
+          export DYLD_LIBRARY_PATH="${DIR}:${DYLD_LIBRARY_PATH}"
+          exec "${DIR}/$(basename "$0")" "$@"
+          EOF
+          chmod +x "${STAGE}/bin/_howard_wrap" "${STAGE}/bin/_raj_wrap"
+          for b in qwen-tts qwen-codec tts-server; do ln -s _howard_wrap "${STAGE}/bin/${b}"; done
+          for b in llama-server llama-quantize llama-mtmd-cli; do ln -s _raj_wrap "${STAGE}/bin/${b}"; done
+
+          mkdir -p "${STAGE}/licenses"
+          cp LICENSE "${STAGE}/licenses/raj-howard-cpu.txt"
+          cp qwentts.cpp/LICENSE "${STAGE}/licenses/qwentts.cpp.txt"
+          cp qwentts.cpp/ggml/LICENSE "${STAGE}/licenses/ggml.txt"
+          cp llama.cpp/LICENSE "${STAGE}/licenses/llama.cpp.txt"
+          if [ -d llama.cpp/licenses ]; then cp -R llama.cpp/licenses "${STAGE}/licenses/llama.cpp-vendored"; fi
+
+          # tts-server exits 1 after printing its usage, so look for the text
+          [[ "$("${STAGE}/bin/tts-server" --help 2>&1 || true)" == *Usage:* ]]
+          "${STAGE}/bin/llama-server" --version
+
+          tar -czf "${STAGE}.tar.gz" "${STAGE}"
+          shasum -a 256 "${STAGE}.tar.gz" > "${STAGE}.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raj-howard-runtime-${{ matrix.name }}
+          path: |
+            raj-howard-runtime-${{ matrix.name }}.tar.gz
+            raj-howard-runtime-${{ matrix.name }}.tar.gz.sha256
+
+  release:
+    needs: [test, docker, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
