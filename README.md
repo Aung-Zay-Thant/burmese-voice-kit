@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/b7a0e882-226e-4399-ba91-fd9c5be7ade2
+
 # Raj-0.6B + Howard-0.6B · CPU Cloud Combo
 
 [![Download the 45-second Burmese Voice Kit video](docs/demo.jpg)](https://github.com/Aung-Zay-Thant/burmese-voice-kit/raw/main/docs/demo.mp4)
