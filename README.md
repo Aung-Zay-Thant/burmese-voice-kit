@@ -1,8 +1,8 @@
 # Raj-0.6B + Howard-0.6B · CPU Cloud Combo
 
-[![Watch the 45-second Burmese Voice Kit video](docs/demo.jpg)](https://github.com/Aung-Zay-Thant/burmese-voice-kit/blob/main/docs/demo.mp4)
+[![Download the 45-second Burmese Voice Kit video](docs/demo.jpg)](https://github.com/Aung-Zay-Thant/burmese-voice-kit/raw/main/docs/demo.mp4)
 
-The Burmese narration in this video was made with this kit, on 4 CPU cores and no GPU.
+Click the picture to download the video. Its Burmese narration was made with this kit, on 4 CPU cores and no GPU.
 
 CPU-optimized **Burmese + English ASR (`Raj-0.6B`) and TTS (`Howard-0.6B`)** toolkit built for GPU-less cloud environments (**Codex Cloud**, **Claude Cloud**, **Antigravity Cloud**).
 
