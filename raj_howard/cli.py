@@ -152,14 +152,15 @@ def cmd_setup(args: argparse.Namespace) -> int:
     for key, (url, rel) in HF_DOWNLOADS.items():
         _download_file(url, target / rel)
 
-    # Auto-quantize Raj-0.6B Q8_0 -> Q4_K_M if llama-quantize is available and Q4_K_M is missing
     raj_q8 = target / "raj-0.6b/gguf/Raj-0.6B-Q8_0.gguf"
     raj_q4 = target / "raj-0.6b/gguf/Raj-0.6B-Q4_K_M.gguf"
-    quant_bin = find_binary("llama-quantize")
-    if quant_bin and raj_q8.exists() and not raj_q4.exists():
+    if args.compact and not raj_q4.exists():
+        quant_bin = find_binary("llama-quantize")
+        if not quant_bin:
+            raise SystemExit("--compact needs llama-quantize. Run scripts/cloud-setup.sh first.")
         import subprocess
 
-        print("Quantizing Raj-0.6B Q8_0 -> Q4_K_M for faster CPU inference...", file=sys.stderr)
+        print("Quantizing Raj-0.6B Q8_0 -> Q4_K_M (smaller, less accurate)...", file=sys.stderr)
         subprocess.run(
             [str(quant_bin), "--allow-requantize", str(raj_q8), str(raj_q4), "Q4_K_M", "4"],
             check=True,
@@ -314,6 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     # setup
     s = sub.add_parser("setup", help="Download and prepare models for offline cloud execution")
     s.add_argument("--dest", help="Destination models directory")
+    s.add_argument("--compact", action="store_true", help="Also create the smaller, less accurate Raj Q4_K_M model")
     s.set_defaults(func=cmd_setup)
 
     # narrate

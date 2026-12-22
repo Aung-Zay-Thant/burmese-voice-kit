@@ -10,7 +10,7 @@ Zero third-party Python dependencies (pure Python 3.10+ stdlib) over native mult
 
 1. **Multi-ISA Runtime Auto-Dispatch (`GGML_CPU_ALL_VARIANTS=ON`)**: Linux builds include every CPU variant and select AVX-512 / AVX-VNNI / AMX / AVX2 / ARM i8mm at startup, so a cached container still works when it resumes on a different CPU.
 2. **Cgroup-Aware Threading (`QWENTTS_THREADS` + `/sys/fs/cgroup/cpu.max`)**: Cloud sandboxes often report 32–64 host cores via `nproc` while throttled to 4–8 vCPUs. Both the patched `qwentts.cpp` runtime and the Python scheduler read Linux cgroup CPU quotas to avoid thread thrashing.
-3. **Narrow Workers, Wide Parallelism**: Several narrow workers beat one wide worker when synthesizing many sentences. On a 4 vCPU sandbox, 2 workers × 2 threads is about 1.5× faster than 1 × 4 for Howard TTS, and 1.2–1.5× faster for Raj ASR.
+3. **Narrow Workers, Wide Parallelism**: Several narrow workers beat one wide worker when synthesizing many sentences. On a 4 vCPU sandbox, 2 workers × 2 threads is about 1.5× faster than 1 × 4 for Howard TTS.
 4. **Pre-Encoded Voice Latents (`.spk` + `.rvq`)**: Preset and cloned voices are pre-encoded (~5 KB each) so Howard skips speaker + codec encoding on every synthesis call.
 5. **Closed-Loop Raj + Howard Workflows**:
    - **Verified Voiceovers (`narrate --verify`)**: Synthesize Burmese/English scripts in parallel, QA-verify every line with Raj-0.6B, auto-retry mispronounced lines, loudness-normalize to `-16 LUFS`, and emit exact `.srt` subtitles.
@@ -28,8 +28,8 @@ Zero third-party Python dependencies (pure Python 3.10+ stdlib) over native mult
 |---|---|---:|---:|---:|
 | Howard TTS | 1 worker × 4 threads | 76.7s | 0.24× realtime | 3.0 GB |
 | Howard TTS | **2 workers × 2 threads** *(default)* | **49.9s** | **0.37× realtime** | 2.9 GB |
-| Raj ASR | 1 worker × 4 threads | 10.3s | 1.79× realtime | 2.0 GB |
-| Raj ASR | **2 workers × 2 threads** *(default)* | 8.9s | 2.07× realtime | 1.9 GB |
+| Raj ASR | **1 worker × 4 threads** *(default)* | 10.3s | 1.79× realtime | 2.0 GB |
+| Raj ASR | 2 workers × 2 threads | 8.9s | 2.07× realtime | 1.9 GB |
 
 Raj's transcripts of Howard's audio differed from the script by 10 of 256 characters (3.9%).
 
@@ -41,12 +41,14 @@ Raj's transcripts of Howard's audio differed from the script by 10 of 256 charac
 |---|---|---|---:|---:|---:|---:|
 | Howard TTS | `Q4_K_M` | 1 worker × 4 threads | 106.8s | 0.16× realtime | 2.9 GB | — |
 | Howard TTS | `Q4_K_M` | **2 workers × 2 threads** *(default)* | **69.6s** | **0.24× realtime** | 2.9 GB | — |
-| Raj ASR | `Q8_0` | 1 worker × 4 threads | 20.6s | 0.82× realtime | 1.3 GB | 12/256 (4.7%) |
-| Raj ASR | `Q8_0` | **2 workers × 2 threads** *(default)* | **13.7s** | **1.23× realtime** | 1.3 GB | 12/256 (4.7%) |
+| Raj ASR | `Q8_0` | 1 worker × 4 threads *(default)* | 20.6s | 0.82× realtime | 1.3 GB | 12/256 (4.7%) |
+| Raj ASR | `Q8_0` | **2 workers × 2 threads** | **13.7s** | **1.23× realtime** | 1.3 GB | 12/256 (4.7%) |
 | Raj ASR | `Q4_K_M` | 1 worker × 4 threads | 13.7s | 1.23× realtime | 1.3 GB | 34/256 (13.3%) |
 
 ### What to expect
 
+- The ASR rows above use clips of about 4 seconds. On longer recordings, 2 × 2 was no faster than 1 × 4 on Claude Cloud and often slower, so 1 × 4 is the default. On an AVX2-only machine, try `transcribe --workers 2 --threads 2`.
+- `--verify` scores whole lines, so one wrong name in a long line can still pass (`Raj` heard as `Rice`, for example). Check names in the `transcript` fields of the JSON output, or lower `--max-cer`.
 - Plan for about **3–4 minutes of synthesis per minute of speech**, plus QA time with `--verify`. Run long scripts in the background.
 - On Linux, setup downloads a prebuilt runtime. If that fails, or on macOS, it compiles both runtimes, which takes 10–15 minutes on 4 vCPUs.
 
@@ -99,7 +101,7 @@ Measured on Apple M2 Pro (ARM64 CPU only, NEON + dotprod + i8mm, no GPU). Full r
 ## Recommended Combo Footprint
 
 - **Standard CPU Cloud Combo (~1.75 GB)**: `Howard-0.6B-Q4_K_M` (600 MB) + `Howard-12Hz-codec-Q8_0` (278 MB) + `Raj-0.6B-Q8_0` (610 MB) + `mmproj-Raj-0.6B-Q8_0` (198 MB) + pre-encoded voices (~15 KB) + multi-ISA runtime (~70 MB).
-- **Compact CPU Cloud Combo (~1.52 GB)**: swap `Raj-0.6B-Q8_0` → `Raj-0.6B-Q4_K_M` (378 MB) via `--raj-quant Q4_K_M`.
+- **Compact CPU Cloud Combo (~1.52 GB)**: swap `Raj-0.6B-Q8_0` → `Raj-0.6B-Q4_K_M` (378 MB): run `raj-howard setup --compact` once, then pass `--raj-quant Q4_K_M`. It made almost 3× as many errors on mixed Burmese–English audio, so use it only when space is tight.
 
 ---
 

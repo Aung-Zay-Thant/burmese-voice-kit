@@ -26,9 +26,15 @@ if [[ "$(find "${HOME_DIR}/models" -name '*.gguf' | wc -l)" -lt 4 ]] \
 fi
 
 apt_install() {
-  if [[ "$(uname -s)" == "Linux" && "$(id -u)" == "0" ]]; then
+  [[ "$(uname -s)" == "Linux" ]] || return 0
+  if [[ "$(id -u)" == "0" ]]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends "$@" >/dev/null
+  elif sudo -n true 2>/dev/null; then
+    sudo -n apt-get update -qq
+    sudo -n apt-get install -y -qq --no-install-recommends "$@" >/dev/null
+  else
+    echo "WARNING: not root and no passwordless sudo. Please install: $*" >&2
   fi
 }
 command -v ffmpeg >/dev/null 2>&1 || apt_install ffmpeg
@@ -80,7 +86,7 @@ elif install_prebuilt; then
   echo "  [fetch] Installed prebuilt runtime"
 else
   echo "  [build] No usable prebuilt runtime for this machine, compiling instead (10-15 minutes)"
-  # Auto-install build deps on Debian/Ubuntu if running as root
+  # Auto-install build deps on Debian/Ubuntu if running as root or with passwordless sudo
   if ! command -v cmake >/dev/null 2>&1 || ! command -v g++ >/dev/null 2>&1; then
     apt_install git ca-certificates cmake g++ ninja-build pkg-config libopenblas-dev
   fi

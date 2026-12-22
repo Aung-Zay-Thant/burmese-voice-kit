@@ -1,6 +1,7 @@
 import hashlib
 import contextlib
 import io
+import subprocess
 import tempfile
 import threading
 import unicodedata
@@ -10,7 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 from raj_howard import __version__, sysinfo
-from raj_howard.cli import _download_file
+from raj_howard.cli import _download_file, main
+from raj_howard.runtime import resolve_raj_models
 from raj_howard.text import burmese_number, normalized_cer, speak_numbers, split_script
 
 BODY = b"g" * 5000
@@ -173,13 +175,12 @@ class PlanTest(unittest.TestCase):
         """A llama-server peaks at 2 GB."""
         self.assertEqual(sysinfo.plan_cpu_workers("asr", 8, _host(8, 4.0)).workers, 1)
 
-    def test_two_narrow_workers_on_four_cpus(self):
-        for task in ("tts", "asr"):
-            plan = sysinfo.plan_cpu_workers(task, 8, _host(4, 16.0))
-            self.assertEqual((plan.workers, plan.threads_per_worker), (2, 2), task)
+    def test_tts_uses_two_narrow_workers_on_four_cpus(self):
+        plan = sysinfo.plan_cpu_workers("tts", 8, _host(4, 16.0))
+        self.assertEqual((plan.workers, plan.threads_per_worker), (2, 2))
 
     def test_single_worker_still_uses_all_four_cpus(self):
-        for task, items, ram in (("tts", 1, 16.0), ("tts", 8, 4.0), ("asr", 1, 16.0), ("asr", 8, 4.0)):
+        for task, items, ram in (("tts", 1, 16.0), ("tts", 8, 4.0), ("asr", 8, 16.0)):
             plan = sysinfo.plan_cpu_workers(task, items, _host(4, ram))
             self.assertEqual((plan.workers, plan.threads_per_worker), (1, 4), (task, items, ram))
 
@@ -189,6 +190,70 @@ class ReleaseTest(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         self.assertIn(f"/releases/download/v{__version__}\"", (root / "scripts/cloud-setup.sh").read_text())
         self.assertIn(f'version = "{__version__}"', (root / "pyproject.toml").read_text())
+
+
+class CompactModelTest(unittest.TestCase):
+    def quantize_calls(self, *flags):
+        with tempfile.TemporaryDirectory() as tmp:
+            def download(url, dest):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"gguf")
+
+            with (
+                mock.patch("raj_howard.cli._download_file", download),
+                mock.patch("raj_howard.cli.find_binary", return_value=Path("/bin/llama-quantize")),
+                mock.patch("subprocess.run") as run,
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                self.assertEqual(main(["setup", "--dest", tmp, *flags]), 0)
+            return run.call_count
+
+    def test_setup_makes_the_compact_model_only_when_asked(self):
+        self.assertEqual(self.quantize_calls(), 0)
+        self.assertEqual(self.quantize_calls("--compact"), 1)
+
+    def test_says_so_when_the_requested_model_is_not_installed(self):
+        installed = {"Raj-0.6B-Q8_0.gguf", "mmproj-Raj-0.6B-Q8_0.gguf"}
+
+        def find(patterns):
+            return next((Path(n) for n in (p.split("/")[-1] for p in patterns) if n in installed), None)
+
+        for quant, warns in (("Q4_K_M", True), ("Q8_0", False)):
+            err = io.StringIO()
+            with mock.patch("raj_howard.runtime.find_model", find), contextlib.redirect_stderr(err):
+                llm, _ = resolve_raj_models(quant)
+            self.assertEqual(llm.name, "Raj-0.6B-Q8_0.gguf")
+            self.assertEqual("setup --compact" in err.getvalue(), warns, err.getvalue())
+
+
+class AptInstallTest(unittest.TestCase):
+    """Runs cloud-setup.sh's apt_install with stand-ins for id, sudo and apt-get."""
+
+    def apt_install(self, uid, sudo_works):
+        script = (Path(__file__).resolve().parent.parent / "scripts/cloud-setup.sh").read_text()
+        function = script[script.index("apt_install() {") :].split("\n}\n")[0] + "\n}\n"
+        stubs = f"""
+        set -euo pipefail
+        uname() {{ echo Linux; }}
+        id() {{ echo {uid}; }}
+        apt-get() {{ echo "apt-get $*" >&2; }}
+        sudo() {{ {'echo "sudo $*" >&2' if sudo_works else 'return 1'}; }}
+        """
+        return subprocess.run(["bash", "-c", stubs + function + "apt_install ffmpeg"], capture_output=True, text=True)
+
+    def test_root_installs_directly(self):
+        res = self.apt_install(uid=0, sudo_works=False)
+        self.assertIn("apt-get install", res.stderr)
+        self.assertNotIn("sudo", res.stderr)
+
+    def test_other_users_install_with_sudo(self):
+        self.assertRegex(self.apt_install(uid=1000, sudo_works=True).stderr, r"sudo -n .*apt-get install .*ffmpeg")
+
+    def test_says_what_to_install_without_root_or_sudo(self):
+        res = self.apt_install(uid=1000, sudo_works=False)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("ffmpeg", res.stderr)
+        self.assertNotIn("apt-get install -y", res.stderr)
 
 
 if __name__ == "__main__":

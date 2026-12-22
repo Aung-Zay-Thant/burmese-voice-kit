@@ -255,9 +255,10 @@ def plan_cpu_workers(
     # Benchmarks show 4 threads/worker hits the CPU memory-bandwidth sweet spot for 0.6B GGUFs.
     # On 8-12 core hosts, 2 workers x 4 threads beats 3x4 (avoids bus/E-core contention);
     # on 16+ vCPU cloud servers, scale up to 4 workers x 4 threads.
-    # On 4 vCPU cloud sandboxes, 2x2 beats 1x4: TTS ~1.5x, ASR ~1.2x (AVX-512) to 1.5x (AVX2).
+    # On 4 vCPU cloud sandboxes, TTS runs ~1.5x faster as 2x2 than 1x4. ASR gains only on clips of a
+    # few seconds: with the ~16 s chunks `transcribe` uses, 2x2 was 0-30% slower on Claude Cloud.
     target_threads = 4 if eff >= 4 else eff
-    if 4 <= eff < 8:
+    if task == "tts" and 4 <= eff < 8:
         target_threads = 2
     max_by_cpu = max(1, eff // target_threads)
     bus_cap = 2 if eff <= 12 else 4

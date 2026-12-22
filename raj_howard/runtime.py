@@ -154,6 +154,9 @@ def resolve_raj_models(quant: str = "Q8_0") -> tuple[Path, Path]:
         raise FileNotFoundError(
             "Raj-0.6B GGUF weights not found. Run `raj-howard setup` or place GGUFs in models/raj-0.6b/gguf/."
         )
+    if llm.name != f"Raj-0.6B-{q_upper}.gguf":
+        hint = " To create it, run `raj-howard setup --compact`." if q_upper == "Q4_K_M" else ""
+        print(f"Raj-0.6B-{q_upper} is not installed, using {llm.name} instead.{hint}", file=sys.stderr)
     return llm, mmproj
 
 

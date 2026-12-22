@@ -39,8 +39,8 @@ raj-howard setup
 ```
 
 Downloads `Howard-0.6B-Q4_K_M`, `Howard-12Hz-codec-Q8_0`, `Raj-0.6B` + `mmproj` into
-`~/.cache/raj-howard/models` and quantizes Raj to `Q4_K_M` locally so all subsequent
-runs execute **100% offline**.
+`~/.cache/raj-howard/models` so all subsequent runs execute **100% offline**. Add `--compact` only when
+space is tight: it also creates the smaller, less accurate Raj `Q4_K_M` for `--raj-quant Q4_K_M`.
 
 ## Common Agent Workflows
 
@@ -60,6 +60,7 @@ What this does automatically:
 - Splits Burmese (`။`, `၊`) and English sentences cleanly (≤ 150 chars/chunk).
 - Synthesizes chunks in parallel using pre-encoded `.spk`/`.rvq` latents (`QWENTTS_ICL_NONSTREAMING=1`).
 - `--verify` runs **Raj-0.6B** over every synthesized line and auto-retries any chunk whose normalized CER exceeds `--max-cer` (default `0.12`). If a line still fails, the audio is written and the command exits with code 3.
+- `--verify` scores whole lines, so one wrong name or keyword in a long line can still pass. Compare names against each line's `transcript` in the JSON output, or lower `--max-cer`.
 - Trims silence, inserts natural sentence/paragraph pauses, loudness-normalizes to `-16 LUFS`, and writes exact `.srt` timings ready for video pipelines (`ffmpeg`, HyperFrames, Remotion).
 
 Numbers are spoken as Burmese words while captions keep the digits. Digits beside an English word (`iPhone 15`)
@@ -98,7 +99,7 @@ raj-howard serve --tts-port 8080 --asr-port 8081
 
 ## Tuning Tips for Cloud Sandboxes
 
-- **Default auto-planning** sizes workers from cgroup CPUs, affinity and RAM (3 GB per TTS worker). On 4 vCPUs that is 2×2 for both TTS and ASR.
+- **Default auto-planning** sizes workers from cgroup CPUs, affinity and RAM (3 GB per TTS worker). On 4 vCPUs that is 2×2 for TTS and 1×4 for ASR.
 - **Expect about 3–4 minutes of synthesis per minute of speech on 4 vCPUs.** Run long scripts in the background. Progress is printed to stderr, and rerunning the same command after an interruption continues from the first unfinished line.
 - Override manually if needed: `--workers 2 --threads 4`.
 - For ultra-fast single drafts when QA is not required, omit `--verify` (cuts total runtime roughly in half).
